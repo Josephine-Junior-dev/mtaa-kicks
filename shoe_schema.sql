@@ -163,3 +163,7 @@ create index if not exists duka_products_shoe_market_idx
 alter table public.duka_shops add column if not exists country text not null default 'Kenya';
 alter table public.duka_shops add column if not exists currency text not null default 'KES';
 create index if not exists duka_shops_country_idx on public.duka_shops(country);
+
+
+-- Google Maps pin/share link for each seller storefront.
+alter table public.duka_shops add column if not exists maps_url text;
