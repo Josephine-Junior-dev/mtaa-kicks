@@ -90,6 +90,8 @@ drop policy if exists "public can view active products" on public.duka_products;
 create policy "public can view active products" on public.duka_products
 for select to anon, authenticated using (is_active = true);
 
+alter table public.duka_orders add column if not exists notes text;
+
 -- Public order intake is limited to valid shop IDs. Sellers retain full
 -- owner-scoped access to their own orders and order items.
 drop policy if exists "public can place orders" on public.duka_orders;
