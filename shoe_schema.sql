@@ -137,3 +137,21 @@ for delete to authenticated using (
 grant select on public.duka_orders,public.duka_order_items to authenticated;
 grant insert on public.duka_orders,public.duka_order_items to anon,authenticated;
 grant all on public.duka_orders,public.duka_order_items to authenticated;
+
+
+-- Strict product-type separation: Mtaa Kicks storefront/dashboard only
+-- display records explicitly marked as shoe listings.
+alter table public.duka_products
+  add column if not exists is_shoe_listing boolean not null default false;
+
+-- Preserve existing shoe listings only when they have shoe sizing data
+-- and a recognised footwear category. General Duka stock stays excluded.
+update public.duka_products
+set is_shoe_listing = true
+where shoe_size is not null
+  and lower(coalesce(category,'')) in
+    ('sneakers','ladies','men','kids','boots','sandals','official','sports','shoes','unisex')
+  and is_shoe_listing = false;
+
+create index if not exists duka_products_shoe_market_idx
+  on public.duka_products(is_shoe_listing, is_active, created_at desc);
