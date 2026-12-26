@@ -155,3 +155,9 @@ where shoe_size is not null
 
 create index if not exists duka_products_shoe_market_idx
   on public.duka_products(is_shoe_listing, is_active, created_at desc);
+
+
+-- International seller profiles and local pricing.
+alter table public.duka_shops add column if not exists country text not null default 'Kenya';
+alter table public.duka_shops add column if not exists currency text not null default 'KES';
+create index if not exists duka_shops_country_idx on public.duka_shops(country);
