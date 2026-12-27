@@ -136,3 +136,19 @@ grant select, insert, update on public.mk_customer_profiles to authenticated;
 grant select, insert, update on public.mk_reviews to authenticated;
 grant select, insert on public.mk_seller_verifications to authenticated;
 grant select, update on public.duka_orders to authenticated;
+
+-- Let customers read only the line items belonging to their own orders.
+drop policy if exists "mk customer own order items" on public.duka_order_items;
+create policy "mk customer own order items" on public.duka_order_items
+for select to authenticated using (
+  exists(select 1 from public.duka_orders o
+    where o.id=order_id and o.customer_id=auth.uid())
+);
+grant select on public.duka_order_items to authenticated;
+
+-- Admin approval is a deliberate manual trust decision. After reviewing a
+-- request, an authorised administrator can set:
+-- update public.mk_seller_verifications set status='verified', reviewed_at=now()
+-- where id='<request UUID>';
+-- update public.duka_shops set verification_status='verified'
+-- where id='<shop UUID>';
