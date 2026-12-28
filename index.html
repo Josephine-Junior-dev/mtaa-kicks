@@ -48,11 +48,14 @@ function runGlobalSearch(term){
  if(!q){results.textContent='Enter a shoe brand, model or style to search verified Mtaa Kicks sellers.';return}
  input.value=q;
  const market=el('globalMarket')?.value||'',audience=el('globalAudience')?.value||'',type=el('globalType')?.value||'';
- const tokens=[q,audience,type].filter(Boolean).join(' ').toLowerCase().split(/\\s+/).filter(Boolean);
+ const tokens=q.toLowerCase().split(/\s+/).filter(Boolean);
  const verified=products.filter(p=>p.shop&&String(p.shop.verification_status||'').toLowerCase()==='verified'&&Number(p.stock_qty||0)>0);
  const matches=verified.filter(p=>{
   const hay=[p.name,p.brand,p.category,p.gender,p.shoe_size,p.description,p.shop.name,p.shop.location,p.shop.country].join(' ').toLowerCase();
-  return tokens.every(t=>hay.includes(t))&&(!market||String(p.shop.country||'').toLowerCase()===market.toLowerCase())&&(!audience||String(p.gender||'').toLowerCase().includes(audience.toLowerCase()))&&(!type||String(p.category||'').toLowerCase().includes(type.toLowerCase()));
+  const gender=String(p.gender||'').toLowerCase(),category=[p.category,p.description,p.name].join(' ').toLowerCase();
+  const audienceOK=!audience||(audience==='Women'?gender.includes('women')||gender.includes('ladies')||gender.includes('female')||gender.includes('unisex'):audience==='Men'?gender.includes('men')||gender.includes('male')||gender.includes('unisex'):audience==='Kids'?gender.includes('kid')||gender.includes('child'):gender.includes(audience.toLowerCase()));
+  const typeOK=!type||category.includes(type.toLowerCase().replace(' shoes',''))||((type==='Running shoes'||type==='Basketball shoes'||type==='Hiking shoes')&&category.includes(type.split(' ')[0].toLowerCase()));
+  return tokens.every(t=>hay.includes(t))&&audienceOK&&typeOK&&(!market||String(p.shop.country||'').toLowerCase()===market.toLowerCase());
  });
  results.replaceChildren();
  if(!matches.length){
