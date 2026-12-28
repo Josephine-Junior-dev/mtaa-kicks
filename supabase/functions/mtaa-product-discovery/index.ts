@@ -90,7 +90,8 @@ Deno.serve(async (req) => {
         if (!s || Number(p.stock || 0) < 1 || !p.thumbnail?.url) return [];
         const text = [p.title, p.description, p.brand_name, ...(p.tags || [])].join(" ");
         if (!shoePattern.test(text) || !matchesAudience(text, audience)) return [];
-        const base = String(s.storefront_url).replace(/\/$/, "");
+        const base = String(s.storefront_url || (s.slug ? "https://" + s.slug + ".myshopeak.com" : "")).replace(/\/$/, "");
+        if (!base) return [];
         return [{
           id: p._id, name: p.title, brand: p.brand_name || "",
           price: Number(p.price || 0), currency: p.currency || s.currency || "KES",
