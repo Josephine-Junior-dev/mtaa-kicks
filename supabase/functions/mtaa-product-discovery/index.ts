@@ -80,14 +80,14 @@ Deno.serve(async (req) => {
     const sho = (async () => {
       const [pRes, sRes] = await Promise.all([
         fetch(SHOPEAK + "/search/products?" + new URLSearchParams({ q, page: "1", limit: "50" }), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) }),
-        fetch(SHOPEAK + "/marketplace/stores?" + new URLSearchParams({ payable: "true", page: "1", limit: "50", ...(country ? { country } : {}) }), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) }),
+        fetch(SHOPEAK + "/marketplace/stores?" + new URLSearchParams({ payable: "false", page: "1", limit: "50", ...(country ? { country } : {}) }), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10000) }),
       ]);
       if (!pRes.ok || !sRes.ok) throw new Error("Shopeak feed unavailable");
       const [pd, sd] = await Promise.all([pRes.json(), sRes.json()]);
       const stores = new Map<string, any>((sd.stores || []).map((s: any) => [s._id, s]));
       return (pd.products || []).flatMap((p: any) => {
         const s = stores.get(p.seller_id);
-        if (!s || Number(p.stock || 0) < 1 || !p.thumbnail?.url || !s.storefront_url) return [];
+        if (!s || Number(p.stock || 0) < 1 || !p.thumbnail?.url) return [];
         const text = [p.title, p.description, p.brand_name, ...(p.tags || [])].join(" ");
         if (!shoePattern.test(text) || !matchesAudience(text, audience)) return [];
         const base = String(s.storefront_url).replace(/\/$/, "");
