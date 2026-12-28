@@ -71,6 +71,45 @@ async function wooProducts(retailer: typeof RETAILERS[number], q: string) {
   if (!rows.length && q.toLowerCase() !== "shoes") rows = await fetchPage("shoes");
   return rows.filter((p: any) => matchesQuery(p._text, q));
 }
+const COUNTRY_GL: Record<string, string> = {
+  "Kenya":"ke", "United States":"us", "United Kingdom":"uk", "United Arab Emirates":"ae",
+  "Germany":"de", "France":"fr", "Italy":"it", "Japan":"jp", "China":"cn",
+  "South Korea":"kr", "South Africa":"za", "Canada":"ca", "Australia":"au",
+};
+const COUNTRY_CURRENCY: Record<string, string> = {
+  ke:"KES", us:"USD", uk:"GBP", ae:"AED", de:"EUR", fr:"EUR", it:"EUR",
+  jp:"JPY", cn:"CNY", kr:"KRW", za:"ZAR", ca:"CAD", au:"AUD",
+};
+async function googleShoppingProducts(q: string, gl: string) {
+  const key = Deno.env.get("SERPER_API_KEY");
+  if (!key) throw new Error("SERPER_API_KEY is not configured in Supabase Edge Function secrets");
+  const response = await fetch("https://google.serper.dev/shopping", {
+    method: "POST",
+    headers: { "X-API-KEY": key, "Content-Type": "application/json" },
+    body: JSON.stringify({ q: q || "shoes", gl, hl: "en", num: 40 }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error("Shopping search returned HTTP " + response.status);
+  const data = await response.json();
+  return (data.shopping || []).flatMap((p: any, i: number) => {
+    const title = String(p.title || "").trim();
+    const link = String(p.link || "").trim();
+    const image = String(p.imageUrl || p.thumbnail || "").trim();
+    if (!title || !link || !image || !shoePattern.test(title) || !matchesQuery(title, q)) return [];
+    const priceText = String(p.price || "");
+    const numeric = Number(priceText.replace(/[^0-9.,]/g, "").replace(/,(?=\d{3}(?:\D|$))/g, "").replace(",", "."));
+    const currency = (priceText.match(/KES|KSh|USD|US\$|GBP|£|EUR|€|AED|ZAR|CAD|AUD|JPY|CNY|KRW/i)?.[0] || COUNTRY_CURRENCY[gl] || "USD").toUpperCase().replace("KSH","KES").replace("US$","USD");
+    return [{
+      id: "google-shopping:" + (p.productId || i + ":" + link),
+      name: title, brand: "", price: Number.isFinite(numeric) ? numeric : 0,
+      currency: currency === "£" ? "GBP" : currency === "€" ? "EUR" : currency,
+      image_url: image, stock: 0, seller_name: String(p.source || "Online retailer"),
+      seller_verified: false, city: "", country: gl === "ke" ? "Kenya" : gl.toUpperCase(),
+      product_url: link, seller_url: link, source: "Google Shopping live listing",
+      _text: [title, p.source, p.delivery, p.rating].join(" "),
+    }];
+  });
+}
 async function shoPeakProducts(q: string, country: string) {
   const storeParams = new URLSearchParams({ payable: "false", page: "1", limit: "50" });
   if (country) storeParams.set("country", country);
@@ -122,8 +161,15 @@ Deno.serve(async (req) => {
         }));
       }
     }
-    // Shopeak's public product search is global. Its directory filter is only
-    // applied when the shopper explicitly chooses a country.
+    // Google Shopping supplies live retailer product cards internationally.
+    // Worldwide mode checks Kenya and the US; a selected country checks that market.
+    const markets = country ? [COUNTRY_GL[country] || "ke"] : ["ke", "us"];
+    for (const gl of markets) {
+      tasks.push(googleShoppingProducts(q, gl).catch((e) => {
+        warnings.push("Google Shopping (" + gl.toUpperCase() + "): " + e.message);
+        return [];
+      }));
+    }
     tasks.push(shoPeakProducts(q, country).catch((e) => {
       warnings.push("Shopeak marketplace: unavailable (" + e.message + ")");
       return [];
@@ -140,7 +186,7 @@ Deno.serve(async (req) => {
       if (seen.has(key)) return false;
       seen.add(key); return true;
     }).slice(0, 60).map(({ _text, ...p }: any) => p);
-    return json({ products: rows, total: rows.length, query: q, sources_checked: (includeKenya ? RETAILERS.length : 0) + 1, warnings });
+    return json({ products: rows, total: rows.length, query: q, sources_checked: (includeKenya ? RETAILERS.length : 0) + markets.length + 1, warnings });
   } catch (error) {
     console.error("mtaa-product-discovery:", error);
     return json({ error: "Unable to search live seller products" }, 500);
