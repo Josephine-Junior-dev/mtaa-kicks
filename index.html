@@ -23,11 +23,11 @@
  <div class="chips" id="brandChips" style="margin-top:10px">
   <button type="button" data-brand="Nike" style="background:#fff;color:#171717;border:0">Nike</button><button type="button" data-brand="Air Jordan" style="background:#fff;color:#171717;border:0">Air Jordan</button><button type="button" data-brand="Adidas" style="background:#fff;color:#171717;border:0">Adidas</button><button type="button" data-brand="New Balance" style="background:#fff;color:#171717;border:0">New Balance</button><button type="button" data-brand="Puma" style="background:#fff;color:#171717;border:0">Puma</button><button type="button" data-brand="ASICS" style="background:#fff;color:#171717;border:0">ASICS</button><button type="button" data-brand="On Running" style="background:#fff;color:#171717;border:0">On Running</button><button type="button" data-brand="HOKA" style="background:#fff;color:#171717;border:0">HOKA</button><button type="button" data-brand="Salomon" style="background:#fff;color:#171717;border:0">Salomon</button><button type="button" data-brand="Converse" style="background:#fff;color:#171717;border:0">Converse</button><button type="button" data-brand="Vans" style="background:#fff;color:#171717;border:0">Vans</button><button type="button" data-brand="Reebok" style="background:#fff;color:#171717;border:0">Reebok</button><button type="button" data-brand="UGG" style="background:#fff;color:#171717;border:0">UGG</button><button type="button" data-brand="Skechers" style="background:#fff;color:#171717;border:0">Skechers</button><button type="button" data-brand="Gucci" style="background:#fff;color:#171717;border:0">Gucci</button><button type="button" data-brand="Prada" style="background:#fff;color:#171717;border:0">Prada</button><button type="button" data-brand="Louis Vuitton" style="background:#fff;color:#171717;border:0">Louis Vuitton</button><button type="button" data-brand="Balenciaga" style="background:#fff;color:#171717;border:0">Balenciaga</button>
  </div>
- <div class="sectionbar" style="margin-top:20px"><b style="color:#fff">Live retailer search destinations</b><span class="countnote" style="color:#c7c7c0">Choose a brand or search to activate these links</span></div>
+ <div class="sectionbar" style="margin-top:20px"><b style="color:#fff">Verified Mtaa Kicks seller matches</b><span class="countnote" style="color:#c7c7c0">Only approved Mtaa Kicks sellers appear in these results</span></div>
  <div id="globalResults" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-top:12px">
-  <div class="empty" style="background:#292e27;color:#e5e8df">Search a shoe above. Mtaa Kicks will prepare matching searches across major retailers and brand stores.</div>
+  <div class="empty" style="background:#292e27;color:#e5e8df">Search a shoe above to find real listings from approved Mtaa Kicks sellers.</div>
  </div>
- <div style="margin-top:18px;padding:14px;background:#292e27;border-radius:9px;color:#e5e8df;font-size:12px;line-height:1.6"><b>Shopping transparency:</b> These are outbound live-search links, not imported product listings. Mtaa Kicks does not yet receive retailer inventory feeds, verify third-party sellers, or compare confirmed live prices. Always confirm authenticity, availability, shipping and returns with the retailer before ordering.</div>
+ <div style="margin-top:18px;padding:14px;background:#292e27;border-radius:9px;color:#e5e8df;font-size:12px;line-height:1.6"><b>Shopping transparency:</b> These results come from active Mtaa Kicks shop listings whose verification status has been approved by the platform. Verification checks seller identity/business details; it is not a guarantee of product authenticity. Confirm exact stock, shipping, returns and payment directly with the seller. Mtaa Kicks does not collect payments.</div>
 </section>
 <style>@media(max-width:650px){.globalSearchRow{grid-template-columns:1fr!important}.globalSearchRow button{width:100%}}</style>
 
@@ -41,38 +41,49 @@
 <div class="overlay" id="checkoutModal"><div class="dialog small"><div class="dialoghead"><h2>Checkout details</h2><button class="close" data-close="checkoutModal">✕</button></div><p class="muted">Your cart is grouped by seller. Each shop confirms availability, delivery cost and payment arrangements separately.</p><form id="checkoutForm"><div class="formgrid"><input class="field" id="buyerName" required placeholder="Your full name"><input class="field" id="buyerPhone" required placeholder="Phone / WhatsApp"><input class="field" id="buyerEmail" type="email" placeholder="Email (optional)"><select class="field" id="buyerCountry" required><option value="">Delivery country</option></select><input class="field" id="buyerCity" list="buyerCityList" required placeholder="City / town"><datalist id="buyerCityList"></datalist><input class="field" id="buyerPostcode" placeholder="Postcode (optional)"><textarea class="field wide" id="buyerAddress" rows="3" placeholder="Delivery address / collection point"></textarea><textarea class="field wide" id="buyerNotes" rows="2" placeholder="Delivery instructions (optional)"></textarea></div><div class="notice">No payment is collected on this website yet. Sellers will contact you to confirm stock, delivery availability, delivery charges and secure payment options. Cross-border shipping may not be available from every seller.</div><button class="btn lime" style="width:100%" type="submit">PLACE ORDER REQUESTS</button><p class="status" id="checkoutStatus"></p></form></div></div>
 <script>
 
-const GLOBAL_SHOP_SOURCES=[
- {name:"Google Shopping",desc:"Product and retailer discovery",url:q=>"https://www.google.com/search?tbm=shop&q="+encodeURIComponent(q)},
- {name:"eBay",desc:"New, rare and resale footwear",url:(q,m)=>{const d={"United Kingdom":"ebay.co.uk","Germany":"ebay.de","France":"ebay.fr","Italy":"ebay.it","Australia":"ebay.com.au","Canada":"ebay.ca"}[m]||"ebay.com";return "https://www."+d+"/sch/i.html?_nkw="+encodeURIComponent(q)}},
- {name:"StockX",desc:"Sneaker releases and resale market",url:q=>"https://stockx.com/search?s="+encodeURIComponent(q)},
- {name:"GOAT",desc:"Sneakers and collectible footwear",url:q=>"https://www.goat.com/search?query="+encodeURIComponent(q)},
- {name:"Nike",desc:"Official Nike shoes and new arrivals",url:q=>"https://www.nike.com/w?q="+encodeURIComponent(q)},
- {name:"adidas",desc:"Official adidas footwear",url:q=>"https://www.adidas.com/search?q="+encodeURIComponent(q)},
- {name:"New Balance",desc:"Official New Balance shoes",url:q=>"https://www.newbalance.com/search/?q="+encodeURIComponent(q)},
- {name:"PUMA",desc:"Official PUMA footwear",url:q=>"https://us.puma.com/us/en/search?q="+encodeURIComponent(q)}
-];
 function runGlobalSearch(term){
- const el=id=>document.getElementById(id),queryInput=el('globalQuery'),results=el('globalResults');
- if(!queryInput||!results){console.error('Mtaa Kicks search panel is missing');return}
- const q=String(term||queryInput.value||'').trim();
- if(!q){results.textContent='Enter a brand, shoe model or style first.';return}
- queryInput.value=q;
+ const el=id=>document.getElementById(id),input=el('globalQuery'),results=el('globalResults');
+ if(!input||!results)return;
+ const q=String(term||input.value||'').trim();
+ if(!q){results.textContent='Enter a shoe brand, model or style to search verified Mtaa Kicks sellers.';return}
+ input.value=q;
  const market=el('globalMarket')?.value||'',audience=el('globalAudience')?.value||'',type=el('globalType')?.value||'';
- const searchTerms=[q,audience,type,market].filter(Boolean).join(' ');
+ const tokens=[q,audience,type].filter(Boolean).join(' ').toLowerCase().split(/\\s+/).filter(Boolean);
+ const verified=products.filter(p=>p.shop&&String(p.shop.verification_status||'').toLowerCase()==='verified'&&Number(p.stock_qty||0)>0);
+ const matches=verified.filter(p=>{
+  const hay=[p.name,p.brand,p.category,p.gender,p.shoe_size,p.description,p.shop.name,p.shop.location,p.shop.country].join(' ').toLowerCase();
+  return tokens.every(t=>hay.includes(t))&&(!market||String(p.shop.country||'').toLowerCase()===market.toLowerCase())&&(!audience||String(p.gender||'').toLowerCase().includes(audience.toLowerCase()))&&(!type||String(p.category||'').toLowerCase().includes(type.toLowerCase()));
+ });
  results.replaceChildren();
- GLOBAL_SHOP_SOURCES.forEach(src=>{
+ if(!matches.length){
+  const empty=document.createElement('div');empty.className='empty';empty.style.cssText='grid-column:1/-1;background:#292e27;color:#fff;text-align:left';
+  const title=document.createElement('h3');title.textContent='No matching verified seller listings yet';
+  const msg=document.createElement('p');msg.textContent=verified.length?'Try a different model, category or country. Only products listed by approved Mtaa Kicks sellers appear here.':'There are currently no approved verified seller listings. Sellers must submit their shop for review and receive approval before products appear here.';
+  empty.append(title,msg);results.append(empty);return;
+ }
+ matches.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+ matches.forEach(p=>{
   const card=document.createElement('article');card.className='card';card.style.cssText='background:#fff;color:#171717';
+  const photo=document.createElement('div');photo.className='photo';
+  if(p.image_url){const img=document.createElement('img');img.loading='lazy';img.src=p.image_url;img.alt=p.name||'Shoe';photo.append(img)}
+  const badge=document.createElement('span');badge.className='tag';badge.textContent='VERIFIED SELLER';photo.append(badge);
   const body=document.createElement('div');body.className='cardbody';
-  const label=document.createElement('div');label.className='eyebrow';label.style.color='#657d35';label.textContent='RETAILER SEARCH';
-  const title=document.createElement('h3');title.textContent=src.name;
-  const desc=document.createElement('p');desc.className='meta';desc.textContent=src.desc;
-  const link=document.createElement('a');link.className='btn';link.style.cssText='display:block;text-align:center;margin-top:12px';link.target='_blank';link.rel='noopener noreferrer';link.href=src.url(searchTerms,market);link.textContent='VIEW LIVE RESULTS ↗';
-  body.append(label,title,desc,link);card.append(body);results.append(card);
+  const title=document.createElement('h3');title.textContent=p.name||'Shoe listing';
+  const meta=document.createElement('p');meta.className='meta';meta.textContent=[p.brand,p.shop.name,p.shop.location,p.shop.country,'Size '+(p.shoe_size||'confirm with seller')].filter(Boolean).join(' · ');
+  const price=document.createElement('div');price.className='price';price.textContent=money(p.price,p.shop.currency);
+  const actions=document.createElement('div');actions.className='cardactions';
+  const details=document.createElement('button');details.textContent='VIEW DETAILS';details.onclick=()=>viewProduct(p.id);
+  const contact=document.createElement('a');contact.className='btn primary';contact.style.cssText='flex:1;text-align:center;padding:10px 7px;font-size:11px';contact.target='_blank';contact.rel='noopener noreferrer';
+  const phone=String(p.shop.phone||'').replace(/[^0-9]/g,'');
+  contact.href=phone?'https://wa.me/'+phone+'?text='+encodeURIComponent('Hello '+p.shop.name+', I found '+p.name+' on Mtaa Kicks. Is it available?'):'#';
+  contact.textContent='CONTACT SELLER ↗';
+  if(!phone){contact.removeAttribute('href');contact.textContent='PHONE NOT PROVIDED';contact.style.opacity='.55'}
+  actions.append(details,contact);body.append(title,meta,price,actions);card.append(photo,body);results.append(card);
  });
 }
-document.getElementById('globalSearchBtn').addEventListener('click',()=>runGlobalSearch());
-document.getElementById('globalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')runGlobalSearch()});
-document.getElementById('brandChips').addEventListener('click',e=>{const b=e.target.closest('[data-brand]');if(b)runGlobalSearch(b.dataset.brand+' latest shoes new releases')});
+document.getElementById('globalSearchBtn')?.addEventListener('click',()=>runGlobalSearch());
+document.getElementById('globalQuery')?.addEventListener('keydown',e=>{if(e.key==='Enter')runGlobalSearch()});
+document.getElementById('brandChips')?.addEventListener('click',e=>{const b=e.target.closest('[data-brand]');if(b)runGlobalSearch(b.dataset.brand)});
 
 const cfg=window.MTAA_KICKS_CONFIG,sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey),$=id=>document.getElementById(id);
 let products=[],shops=[],selectedShop='All',selectedProduct=null,cart=JSON.parse(localStorage.getItem('mtaa_kicks_cart')||'[]'),wishlist=JSON.parse(localStorage.getItem('mtaa_kicks_wishlist')||'[]');
