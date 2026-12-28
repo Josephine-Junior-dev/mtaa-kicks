@@ -13,12 +13,12 @@
 <section class="trustpanel" id="globalDiscover" style="background:#171a16;color:#fff;border:0;padding:28px 5%">
  <div class="trustintro"><div class="eyebrow">GLOBAL SHOE FINDER</div><h2 style="color:#fff">Find shoes from verified Mtaa Kicks sellers.</h2><p style="color:#d1d4ca">Search actual product listings from approved Mtaa Kicks shops. Compare prices and seller locations, then contact the seller directly.</p></div>
  <div class="globalSearchRow" style="display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(130px,1fr));gap:9px;margin-top:18px">
-  <input class="field" id="globalQuery" placeholder="Search a model: Jordan 4, Samba OG, HOKA Clifton…" aria-label="Search global shoes">
+  <input class="field" id="globalQuery" placeholder="Search live shoes: Nike, Adidas, heels, size…" aria-label="Search global shoes">
   <select class="field" id="globalMarket" aria-label="Destination market"><option value="">Worldwide market</option><option>Kenya</option><option>United States</option><option>United Kingdom</option><option>United Arab Emirates</option><option>Germany</option><option>France</option><option>Italy</option><option>Japan</option><option>China</option><option>South Korea</option><option>South Africa</option><option>Canada</option><option>Australia</option></select>
   <select class="field" id="globalAudience" aria-label="Shoe audience"><option value="">All shoppers</option><option>Men</option><option>Women</option><option>Kids</option><option>Unisex</option></select>
   <select class="field" id="globalType" aria-label="Shoe category"><option value="">All footwear</option><option>Running shoes</option><option>Basketball shoes</option><option>Streetwear sneakers</option><option>Football boots</option><option>Hiking shoes</option><option>Luxury shoes</option><option>Sandals</option><option>Boots</option></select>
  </div>
- <button class="btn lime" id="globalSearchBtn" type="button" style="margin-top:10px;width:100%">SEARCH VERIFIED SELLERS</button>
+ <button class="btn lime" id="globalSearchBtn" type="button" style="margin-top:10px;width:100%">SEARCH LIVE PRODUCTS</button>
  <div class="eyebrow" style="margin-top:24px">BROWSE BY BRAND</div>
  <div class="chips" id="brandChips" style="margin-top:10px">
   <button type="button" data-brand="Nike" style="background:#fff;color:#171717;border:0">Nike</button><button type="button" data-brand="Air Jordan" style="background:#fff;color:#171717;border:0">Air Jordan</button><button type="button" data-brand="Adidas" style="background:#fff;color:#171717;border:0">Adidas</button><button type="button" data-brand="New Balance" style="background:#fff;color:#171717;border:0">New Balance</button><button type="button" data-brand="Puma" style="background:#fff;color:#171717;border:0">Puma</button><button type="button" data-brand="ASICS" style="background:#fff;color:#171717;border:0">ASICS</button><button type="button" data-brand="On Running" style="background:#fff;color:#171717;border:0">On Running</button><button type="button" data-brand="HOKA" style="background:#fff;color:#171717;border:0">HOKA</button><button type="button" data-brand="Salomon" style="background:#fff;color:#171717;border:0">Salomon</button><button type="button" data-brand="Converse" style="background:#fff;color:#171717;border:0">Converse</button><button type="button" data-brand="Vans" style="background:#fff;color:#171717;border:0">Vans</button><button type="button" data-brand="Reebok" style="background:#fff;color:#171717;border:0">Reebok</button><button type="button" data-brand="UGG" style="background:#fff;color:#171717;border:0">UGG</button><button type="button" data-brand="Skechers" style="background:#fff;color:#171717;border:0">Skechers</button><button type="button" data-brand="Gucci" style="background:#fff;color:#171717;border:0">Gucci</button><button type="button" data-brand="Prada" style="background:#fff;color:#171717;border:0">Prada</button><button type="button" data-brand="Louis Vuitton" style="background:#fff;color:#171717;border:0">Louis Vuitton</button><button type="button" data-brand="Balenciaga" style="background:#fff;color:#171717;border:0">Balenciaga</button>
@@ -41,46 +41,39 @@
 <div class="overlay" id="checkoutModal"><div class="dialog small"><div class="dialoghead"><h2>Checkout details</h2><button class="close" data-close="checkoutModal">✕</button></div><p class="muted">Your cart is grouped by seller. Each shop confirms availability, delivery cost and payment arrangements separately.</p><form id="checkoutForm"><div class="formgrid"><input class="field" id="buyerName" required placeholder="Your full name"><input class="field" id="buyerPhone" required placeholder="Phone / WhatsApp"><input class="field" id="buyerEmail" type="email" placeholder="Email (optional)"><select class="field" id="buyerCountry" required><option value="">Delivery country</option></select><input class="field" id="buyerCity" list="buyerCityList" required placeholder="City / town"><datalist id="buyerCityList"></datalist><input class="field" id="buyerPostcode" placeholder="Postcode (optional)"><textarea class="field wide" id="buyerAddress" rows="3" placeholder="Delivery address / collection point"></textarea><textarea class="field wide" id="buyerNotes" rows="2" placeholder="Delivery instructions (optional)"></textarea></div><div class="notice">No payment is collected on this website yet. Sellers will contact you to confirm stock, delivery availability, delivery charges and secure payment options. Cross-border shipping may not be available from every seller.</div><button class="btn lime" style="width:100%" type="submit">PLACE ORDER REQUESTS</button><p class="status" id="checkoutStatus"></p></form></div></div>
 <script>
 
-function runGlobalSearch(term){
- const el=id=>document.getElementById(id),input=el('globalQuery'),results=el('globalResults');
+async function runGlobalSearch(term){
+ const input=document.getElementById('globalQuery'),results=document.getElementById('globalResults');
  if(!input||!results)return;
- const q=String(term||input.value||'').trim();
- if(!q){results.textContent='Enter a shoe brand, model or style to search verified Mtaa Kicks sellers.';return}
+ const q=String(term||input.value||'').trim()||'shoes';
  input.value=q;
- const market=el('globalMarket')?.value||'',audience=el('globalAudience')?.value||'',type=el('globalType')?.value||'';
- const tokens=q.toLowerCase().split(/\s+/).filter(Boolean);
- const verified=products.filter(p=>p.shop&&String(p.shop.verification_status||'').toLowerCase()==='verified'&&Number(p.stock_qty||0)>0);
- const matches=verified.filter(p=>{
-  const hay=[p.name,p.brand,p.category,p.gender,p.shoe_size,p.description,p.shop.name,p.shop.location,p.shop.country].join(' ').toLowerCase();
-  const gender=String(p.gender||'').toLowerCase(),category=[p.category,p.description,p.name].join(' ').toLowerCase();
-  const audienceOK=!audience||(audience==='Women'?gender.includes('women')||gender.includes('ladies')||gender.includes('female')||gender.includes('unisex'):audience==='Men'?gender.includes('men')||gender.includes('male')||gender.includes('unisex'):audience==='Kids'?gender.includes('kid')||gender.includes('child'):gender.includes(audience.toLowerCase()));
-  const typeOK=!type||category.includes(type.toLowerCase().replace(' shoes',''))||((type==='Running shoes'||type==='Basketball shoes'||type==='Hiking shoes')&&category.includes(type.split(' ')[0].toLowerCase()));
-  return tokens.every(t=>hay.includes(t))&&audienceOK&&typeOK&&(!market||String(p.shop.country||'').toLowerCase()===market.toLowerCase());
- });
- results.replaceChildren();
- if(!matches.length){
-  const empty=document.createElement('div');empty.className='empty';empty.style.cssText='grid-column:1/-1;background:#292e27;color:#fff;text-align:left';
-  const title=document.createElement('h3');title.textContent='No matching verified seller listings yet';
-  const msg=document.createElement('p');msg.textContent=verified.length?'Try a different model, category or country. Only products listed by approved Mtaa Kicks sellers appear here.':'There are currently no approved verified seller listings. Sellers must submit their shop for review and receive approval before products appear here.';
-  empty.append(title,msg);results.append(empty);return;
+ const market=document.getElementById('globalMarket')?.value||'';
+ const audience=document.getElementById('globalAudience')?.value||'';
+ const type=document.getElementById('globalType')?.value||'';
+ results.innerHTML='<div class="empty" style="grid-column:1/-1">Searching live seller catalogues…</div>';
+ const {data,error}=await sb.functions.invoke('mtaa-product-discovery',{body:{q,country:market,audience,category:type}});
+ if(error){
+  results.innerHTML='<div class="empty" style="grid-column:1/-1"><h3>Live product search is temporarily unavailable</h3><p>The live seller-search service needs to be deployed. Please try again shortly.</p></div>';
+  console.error('Mtaa live search:',error);return;
  }
- matches.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
- matches.forEach(p=>{
-  const card=document.createElement('article');card.className='card';card.style.cssText='background:#fff;color:#171717';
+ const rows=Array.isArray(data?.products)?data.products:[];
+ results.replaceChildren();
+ if(!rows.length){
+  const box=document.createElement('div');box.className='empty';box.style.gridColumn='1/-1';
+  box.innerHTML='<h3>No live matching products found</h3><p>Try a broader shoe name, brand or category. Results only appear when a seller has a current in-stock listing.</p>';
+  results.append(box);return;
+ }
+ rows.forEach(p=>{
+  const card=document.createElement('article');card.className='card';
   const photo=document.createElement('div');photo.className='photo';
-  if(p.image_url){const img=document.createElement('img');img.loading='lazy';img.src=p.image_url;img.alt=p.name||'Shoe';photo.append(img)}
-  const badge=document.createElement('span');badge.className='tag';badge.textContent='VERIFIED SELLER';photo.append(badge);
+  if(p.image_url){const img=document.createElement('img');img.loading='lazy';img.src=p.image_url;img.alt=p.name||'Shoe';img.onerror=()=>{img.remove();photo.textContent='Shoe image unavailable'};photo.append(img)}
+  const badge=document.createElement('span');badge.className='tag';badge.textContent=p.seller_verified?'SELLER VERIFIED':'LIVE SELLER';photo.append(badge);
   const body=document.createElement('div');body.className='cardbody';
   const title=document.createElement('h3');title.textContent=p.name||'Shoe listing';
-  const meta=document.createElement('p');meta.className='meta';meta.textContent=[p.brand,p.shop.name,p.shop.location,p.shop.country,'Size '+(p.shoe_size||'confirm with seller')].filter(Boolean).join(' · ');
-  const price=document.createElement('div');price.className='price';price.textContent=money(p.price,p.shop.currency);
+  const meta=document.createElement('p');meta.className='meta';meta.textContent=[p.brand,p.seller_name,p.city,p.country,p.stock+' in stock'].filter(Boolean).join(' · ');
+  const price=document.createElement('div');price.className='price';price.textContent=money(p.price,p.currency||'KES');
   const actions=document.createElement('div');actions.className='cardactions';
-  const details=document.createElement('button');details.textContent='VIEW DETAILS';details.onclick=()=>viewProduct(p.id);
-  const contact=document.createElement('a');contact.className='btn primary';contact.style.cssText='flex:1;text-align:center;padding:10px 7px;font-size:11px';contact.target='_blank';contact.rel='noopener noreferrer';
-  const wa=sellerWhatsApp(p.shop,p);
-  contact.href=wa||'#';contact.textContent=wa?'CONTACT SELLER ↗':'CONTACT SELLER (PHONE NEEDED)';
-  if(!wa){contact.removeAttribute('href');contact.onclick=e=>{e.preventDefault();contactSeller(p.shop,p)};contact.style.opacity='.8'}
-  actions.append(details,contact);body.append(title,meta,price,actions);card.append(photo,body);results.append(card);
+  const link=document.createElement('a');link.className='btn primary';link.href=p.product_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='VIEW AT SELLER ↗';link.style.cssText='display:block;text-align:center;flex:1';
+  actions.append(link);body.append(title,meta,price,actions);card.append(photo,body);results.append(card);
  });
 }
 document.getElementById('globalSearchBtn')?.addEventListener('click',()=>runGlobalSearch());
