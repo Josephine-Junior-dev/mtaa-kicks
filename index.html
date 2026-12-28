@@ -52,13 +52,23 @@ const GLOBAL_SHOP_SOURCES=[
  {name:"PUMA",desc:"Official PUMA footwear",url:q=>"https://us.puma.com/us/en/search?q="+encodeURIComponent(q)}
 ];
 function runGlobalSearch(term){
- const el=id=>document.getElementById(id);
- const q=(term||el('globalQuery').value||'').trim();
- if(!q){el('globalResults').innerHTML='<div class="empty">Enter a brand, shoe model or style first.</div>';return}
- el('globalQuery').value=q;
- const market=el('globalMarket').value,audience=el('globalAudience').value,type=el('globalType').value;
- const query=[q,audience,type,market].filter(Boolean).join(' ');
- el('globalResults').innerHTML=GLOBAL_SHOP_SOURCES.map(src=>'<article class="card" style="background:#fff;color:#171717"><div class="cardbody"><div class="eyebrow" style="color:#657d35">RETAILER SEARCH</div><h3>'+esc(src.name)+'</h3><p class="meta">'+esc(src.desc)+'</p><a class="btn" style="display:block;text-align:center;margin-top:12px" target="_blank" rel="noopener noreferrer" href="'+esc(src.url(query,market))+'">VIEW LIVE RESULTS ↗</a></div></article>').join('');
+ const el=id=>document.getElementById(id),queryInput=el('globalQuery'),results=el('globalResults');
+ if(!queryInput||!results){console.error('Mtaa Kicks search panel is missing');return}
+ const q=String(term||queryInput.value||'').trim();
+ if(!q){results.textContent='Enter a brand, shoe model or style first.';return}
+ queryInput.value=q;
+ const market=el('globalMarket')?.value||'',audience=el('globalAudience')?.value||'',type=el('globalType')?.value||'';
+ const searchTerms=[q,audience,type,market].filter(Boolean).join(' ');
+ results.replaceChildren();
+ GLOBAL_SHOP_SOURCES.forEach(src=>{
+  const card=document.createElement('article');card.className='card';card.style.cssText='background:#fff;color:#171717';
+  const body=document.createElement('div');body.className='cardbody';
+  const label=document.createElement('div');label.className='eyebrow';label.style.color='#657d35';label.textContent='RETAILER SEARCH';
+  const title=document.createElement('h3');title.textContent=src.name;
+  const desc=document.createElement('p');desc.className='meta';desc.textContent=src.desc;
+  const link=document.createElement('a');link.className='btn';link.style.cssText='display:block;text-align:center;margin-top:12px';link.target='_blank';link.rel='noopener noreferrer';link.href=src.url(searchTerms,market);link.textContent='VIEW LIVE RESULTS ↗';
+  body.append(label,title,desc,link);card.append(body);results.append(card);
+ });
 }
 document.getElementById('globalSearchBtn').addEventListener('click',()=>runGlobalSearch());
 document.getElementById('globalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')runGlobalSearch()});
