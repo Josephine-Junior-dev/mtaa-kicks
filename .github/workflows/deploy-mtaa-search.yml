@@ -21,3 +21,23 @@ jobs:
           test -n "$SUPABASE_ACCESS_TOKEN" || (echo "Missing GitHub Actions secret SUPABASE_ACCESS_TOKEN" && exit 1)
           supabase link --project-ref ptluwoeogfkqavhspdjj
           supabase functions deploy mtaa-product-discovery --project-ref ptluwoeogfkqavhspdjj --yes
+      - name: Smoke-test live product search
+        env:
+          SUPABASE_URL: https://ptluwoeogfkqavhspdjj.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_wDsWINauH0jX9rezsEwczw_RovrM6Nv
+        run: |
+          for QUERY in shoes "Nike Air Max"; do
+            echo "Testing live catalogue query: $QUERY"
+            RESPONSE=$(curl --fail-with-body --silent --show-error --max-time 35 \
+              -X POST "$SUPABASE_URL/functions/v1/mtaa-product-discovery" \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              -H "Content-Type: application/json" \
+              --data "$(jq -n --arg q "$QUERY" '{q:$q}')")
+            echo "$RESPONSE" | jq '{query,total,sources_checked,error,warnings}'
+            TOTAL=$(echo "$RESPONSE" | jq -r '.total // 0')
+            if [ "$TOTAL" -eq 0 ]; then
+              echo "::error::Live search returned zero products for: $QUERY"
+              exit 1
+            fi
+          done
