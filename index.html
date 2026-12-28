@@ -77,7 +77,7 @@ function runGlobalSearch(term){
   const actions=document.createElement('div');actions.className='cardactions';
   const details=document.createElement('button');details.textContent='VIEW DETAILS';details.onclick=()=>viewProduct(p.id);
   const contact=document.createElement('a');contact.className='btn primary';contact.style.cssText='flex:1;text-align:center;padding:10px 7px;font-size:11px';contact.target='_blank';contact.rel='noopener noreferrer';
-  const phone=String(p.shop.phone||'').replace(/[^0-9]/g,'');
+  let phone=String(p.shop.phone||'').replace(/[^0-9]/g,'');if(phone.startsWith('0')&&phone.length===10)phone='254'+phone.slice(1);else if(phone.startsWith('7')&&phone.length===9)phone='254'+phone;
   contact.href=phone?'https://wa.me/'+phone+'?text='+encodeURIComponent('Hello '+p.shop.name+', I found '+p.name+' on Mtaa Kicks. Is it available?'):'#';
   contact.textContent='CONTACT SELLER ↗';
   if(!phone){contact.removeAttribute('href');contact.textContent='PHONE NOT PROVIDED';contact.style.opacity='.55'}
