@@ -76,6 +76,7 @@ const COUNTRY_GL: Record<string, string> = {
   "Germany":"de", "France":"fr", "Italy":"it", "Japan":"jp", "China":"cn",
   "South Korea":"kr", "South Africa":"za", "Canada":"ca", "Australia":"au",
 };
+const COUNTRY_LABEL: Record<string, string> = Object.fromEntries(Object.entries(COUNTRY_GL).map(([name, code]) => [code, name]));
 const COUNTRY_CURRENCY: Record<string, string> = {
   ke:"KES", us:"USD", uk:"GBP", ae:"AED", de:"EUR", fr:"EUR", it:"EUR",
   jp:"JPY", cn:"CNY", kr:"KRW", za:"ZAR", ca:"CAD", au:"AUD",
@@ -104,7 +105,7 @@ async function googleShoppingProducts(q: string, gl: string) {
       name: title, brand: "", price: Number.isFinite(numeric) ? numeric : 0,
       currency: currency === "£" ? "GBP" : currency === "€" ? "EUR" : currency,
       image_url: image, stock: 0, seller_name: String(p.source || "Online retailer"),
-      seller_verified: false, city: "", country: gl === "ke" ? "Kenya" : gl.toUpperCase(),
+      seller_verified: false, city: "", country: COUNTRY_LABEL[gl] || gl.toUpperCase(),
       product_url: link, seller_url: link, source: "Google Shopping live listing",
       _text: [title, p.source, p.delivery, p.rating].join(" "),
     }];
@@ -162,8 +163,10 @@ Deno.serve(async (req) => {
       }
     }
     // Google Shopping supplies live retailer product cards internationally.
-    // Worldwide mode checks Kenya and the US; a selected country checks that market.
-    const markets = country ? [COUNTRY_GL[country] || "ke"] : ["ke", "us"];
+    // Worldwide mode searches every configured international market, not Kenya alone.
+    // A selected country narrows Google Shopping to that market; brand shortcuts
+    // clear the country filter in the website so they always use worldwide mode.
+    const markets = country ? [COUNTRY_GL[country] || "ke"] : [...new Set(Object.values(COUNTRY_GL))];
     for (const gl of markets) {
       tasks.push(googleShoppingProducts(q, gl).catch((e) => {
         warnings.push("Google Shopping (" + gl.toUpperCase() + "): " + e.message);
