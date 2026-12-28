@@ -58,7 +58,8 @@ function runGlobalSearch(term){
 document.getElementById('globalSearchBtn').addEventListener('click',()=>runGlobalSearch());
 document.getElementById('globalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')runGlobalSearch()});
 document.getElementById('brandChips').addEventListener('click',e=>{const b=e.target.closest('[data-brand]');if(b)runGlobalSearch(b.dataset.brand+' latest shoes new releases')});
-\nconst cfg=window.MTAA_KICKS_CONFIG,sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey),$=id=>document.getElementById(id);
+
+const cfg=window.MTAA_KICKS_CONFIG,sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey),$=id=>document.getElementById(id);
 let products=[],shops=[],selectedShop='All',selectedProduct=null,cart=JSON.parse(localStorage.getItem('mtaa_kicks_cart')||'[]'),wishlist=JSON.parse(localStorage.getItem('mtaa_kicks_wishlist')||'[]');
 const money=(n,c='USD')=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'USD',maximumFractionDigits:2}).format(Number(n||0))}catch{return (c||'')+' '+Number(n||0).toFixed(2)}};
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
