@@ -183,13 +183,34 @@ Deno.serve(async (req) => {
       const categoryText = category.toLowerCase().replace(/\s+shoes?$/, "").trim();
       return matchesAudience(text, audience) && (!categoryText || text.toLowerCase().includes(categoryText));
     });
+    // Remove only duplicate product links, not different offers from different sellers.
     const seen = new Set<string>();
     rows = rows.filter((p: any) => {
       const key = String(p.product_url || p.id);
       if (seen.has(key)) return false;
       seen.add(key); return true;
-    }).slice(0, 60).map(({ _text, ...p }: any) => p);
-    return json({ products: rows, total: rows.length, query: q, sources_checked: (includeKenya ? RETAILERS.length : 0) + markets.length + 1, warnings });
+    });
+
+    // Diversify the first screen: round-robin offers by seller so one large
+    // catalogue cannot fill the results before other sellers are displayed.
+    const sellerGroups = new Map<string, any[]>();
+    for (const product of rows) {
+      const sellerKey = String(product.seller_name || product.seller_url || "Independent seller").trim().toLowerCase();
+      if (!sellerGroups.has(sellerKey)) sellerGroups.set(sellerKey, []);
+      sellerGroups.get(sellerKey)!.push(product);
+    }
+    const diversified: any[] = [];
+    const queues = [...sellerGroups.values()];
+    while (queues.length && diversified.length < 80) {
+      for (let i = queues.length - 1; i >= 0; i--) {
+        const product = queues[i].shift();
+        if (product) diversified.push(product);
+        if (!queues[i].length) queues.splice(i, 1);
+        if (diversified.length >= 80) break;
+      }
+    }
+    rows = diversified.map(({ _text, ...p }: any) => p);
+    return json({ products: rows, total: rows.length, sellers_found: sellerGroups.size, query: q, sources_checked: (includeKenya ? RETAILERS.length : 0) + markets.length + 1, warnings });
   } catch (error) {
     console.error("mtaa-product-discovery:", error);
     return json({ error: "Unable to search live seller products" }, 500);
