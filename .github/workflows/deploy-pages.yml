@@ -4,11 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - '**'
-      - '!supabase/functions/mtaa-product-discovery/**'
-      - '!.github/workflows/deploy-mtaa-search.yml'
-      - '!.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
 permissions:
