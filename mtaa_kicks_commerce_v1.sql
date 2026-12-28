@@ -223,3 +223,18 @@ grant select on public.mk_audit_events to authenticated;
 -- Trusted Supabase Edge Functions using the server-side service role must process provider callbacks.
 -- Admin bootstrap: after you have signed in to Mtaa Kicks, replace the UUID below with your auth.users.id:
 -- insert into public.mk_platform_admins(user_id,role) values ('YOUR-AUTH-USER-UUID','admin');
+
+-- Admin-only moderation and case resolution permissions.
+drop policy if exists "mk verification admin update" on public.mk_seller_verifications;
+create policy "mk verification admin update" on public.mk_seller_verifications
+ for update to authenticated using(public.mk_is_platform_admin())
+ with check(public.mk_is_platform_admin());
+drop policy if exists "mk refund admin update" on public.mk_refund_requests;
+create policy "mk refund admin update" on public.mk_refund_requests
+ for update to authenticated using(public.mk_is_platform_admin())
+ with check(public.mk_is_platform_admin());
+drop policy if exists "mk dispute admin update" on public.mk_disputes;
+create policy "mk dispute admin update" on public.mk_disputes
+ for update to authenticated using(public.mk_is_platform_admin())
+ with check(public.mk_is_platform_admin());
+grant update on public.mk_seller_verifications,public.mk_refund_requests,public.mk_disputes to authenticated;
