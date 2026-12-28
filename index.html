@@ -79,7 +79,7 @@ async function runGlobalSearch(term){
 }
 document.getElementById('globalSearchBtn')?.addEventListener('click',()=>runGlobalSearch());
 document.getElementById('globalQuery')?.addEventListener('keydown',e=>{if(e.key==='Enter')runGlobalSearch()});
-document.getElementById('brandChips')?.addEventListener('click',e=>{const b=e.target.closest('[data-brand]');if(b)runGlobalSearch(b.dataset.brand)});
+document.getElementById('brandChips')?.addEventListener('click',e=>{const b=e.target.closest('[data-brand]');if(!b)return;const market=document.getElementById('globalMarket');if(market)market.value='';document.querySelectorAll('#brandChips [data-brand]').forEach(x=>x.classList.toggle('active',x===b));runGlobalSearch(b.dataset.brand)});
 
 function sellerWhatsApp(shop,product){
  let phone=String(shop?.phone||'').trim().replace(/[^0-9]/g,'');
