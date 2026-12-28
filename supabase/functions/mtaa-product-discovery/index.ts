@@ -23,8 +23,24 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const shoePattern = /shoe|sneaker|trainer|heel|boot|sandal|clog|loafer|slipper|footwear|air max|jordan|samba|new balance|crocs|adidas|nike|puma|asics|vans|converse|reebok|timberland/i;
 const words = (q: string) => q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !["shoe","shoes","footwear"].includes(w));
 function matchesQuery(text: string, q: string) {
+  const haystack = text.toLowerCase();
   const terms = words(q);
-  return !terms.length || terms.some((term) => text.toLowerCase().includes(term));
+  if (!terms.length) return true;
+  // Require every meaningful search word, but recognize common footwear terms.
+  const aliases: Record<string, string[]> = {
+    kids: ["kids", "kid", "children", "child", "boys", "girls"],
+    child: ["kids", "kid", "children", "child", "boys", "girls"],
+    trainers: ["trainer", "trainers", "sneaker", "sneakers", "running"],
+    sneakers: ["sneaker", "sneakers", "trainer", "trainers"],
+    heels: ["heel", "heels", "high heel", "court shoe"],
+    flats: ["flat", "flats", "ballet flat", "loafers"],
+    sandals: ["sandal", "sandals", "slides", "flip flop"],
+    boots: ["boot", "boots", "ankle boot"],
+    jordan: ["jordan"],
+    nike: ["nike"],
+    adidas: ["adidas"],
+  };
+  return terms.every((term) => (aliases[term] || [term]).some((variant) => haystack.includes(variant)));
 }
 function matchesAudience(text: string, audience: string) {
   if (!audience || /unisex/i.test(audience)) return true;
