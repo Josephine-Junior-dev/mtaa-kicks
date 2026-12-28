@@ -34,4 +34,4 @@ const cases=[...(r.data||[]).map(x=>({...x,kind:'Refund'})),...(d.data||[]).map(
 }
 $('verification').onclick=async e=>{const b=e.target;if(b.dataset.approve||b.dataset.reject){const approved=!!b.dataset.approve,id=b.dataset.approve||b.dataset.reject,shop=b.dataset.shop,status=approved?'verified':'rejected';const {error}=await sb.from('mk_seller_verifications').update({status,reviewed_at:new Date().toISOString()}).eq('id',id);if(error){alert(error.message);return}const u=await sb.from('duka_shops').update({verification_status:status}).eq('id',shop);if(u.error){alert(u.error.message);return}await load()}};
 boot();
-</script></body></html>
+</script><script src="pwa.js"></script></body></html>
