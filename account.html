@@ -17,4 +17,4 @@ const html=[];for(const o of data){const {data:items}=await sb.from('duka_order_
 $('orders').innerHTML=html.join('');$('orders').querySelectorAll('form.review').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const {error}=await sb.from('mk_reviews').upsert({product_id:f.dataset.product,shop_id:data.find(o=>o.id===f.dataset.order)?.shop_id,customer_id:current.id,order_id:f.dataset.order,rating:Number(f.querySelector('select').value),review_text:f.querySelector('textarea').value.trim()},{onConflict:'product_id,customer_id'});alert(error?error.message:'Thank you. Your review has been saved.')})}
 async function boot(){const {data:{session}}=await sb.auth.getSession();if(!session)return;current=session.user;$('auth').classList.add('hidden');$('account').classList.remove('hidden');$('signedEmail').textContent=current.email;const {data:p}=await sb.from('mk_customer_profiles').select('*').eq('user_id',current.id).maybeSingle();if(p){$('fullName').value=p.full_name||'';$('phone').value=p.phone||'';$('country').value=p.country||'';$('city').value=p.city||''}await loadOrders()}
 boot();
-</script></body></html>
+</script><script src="pwa.js"></script></body></html>
