@@ -238,3 +238,22 @@ create policy "mk dispute admin update" on public.mk_disputes
  for update to authenticated using(public.mk_is_platform_admin())
  with check(public.mk_is_platform_admin());
 grant update on public.mk_seller_verifications,public.mk_refund_requests,public.mk_disputes to authenticated;
+
+-- Allow authorised platform staff to inspect marketplace operations.
+drop policy if exists "mk admin read shops" on public.duka_shops;
+create policy "mk admin read shops" on public.duka_shops
+ for select to authenticated using(public.mk_is_platform_admin());
+drop policy if exists "mk admin read products" on public.duka_products;
+create policy "mk admin read products" on public.duka_products
+ for select to authenticated using(public.mk_is_platform_admin());
+drop policy if exists "mk admin read orders" on public.duka_orders;
+create policy "mk admin read orders" on public.duka_orders
+ for select to authenticated using(public.mk_is_platform_admin());
+drop policy if exists "mk admin read order items" on public.duka_order_items;
+create policy "mk admin read order items" on public.duka_order_items
+ for select to authenticated using(public.mk_is_platform_admin());
+drop policy if exists "mk verification admin read" on public.mk_seller_verifications;
+create policy "mk verification admin read" on public.mk_seller_verifications
+ for select to authenticated using(public.mk_is_platform_admin());
+grant select on public.duka_shops,public.duka_products,public.duka_orders,public.duka_order_items to authenticated;
+grant update on public.mk_seller_verifications to authenticated;
