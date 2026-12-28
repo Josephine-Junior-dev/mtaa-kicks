@@ -70,8 +70,8 @@ async function runGlobalSearch(term){
   const badge=document.createElement('span');badge.className='tag';badge.textContent=p.seller_verified?'SELLER VERIFIED':'LIVE SELLER';photo.append(badge);
   const body=document.createElement('div');body.className='cardbody';
   const title=document.createElement('h3');title.textContent=p.name||'Shoe listing';
-  const meta=document.createElement('p');meta.className='meta';meta.textContent=[p.brand,p.seller_name,p.city,p.country,p.stock+' in stock'].filter(Boolean).join(' · ');
-  const price=document.createElement('div');price.className='price';price.textContent=money(p.price,p.currency||'KES');
+  const meta=document.createElement('p');meta.className='meta';meta.textContent=[p.brand,p.seller_name,p.city,p.country,Number(p.stock)>0?p.stock+' in stock':'Check stock at seller'].filter(Boolean).join(' · ');
+  const price=document.createElement('div');price.className='price';price.textContent=Number(p.price)>0?money(p.price,p.currency||'KES'):'See seller price';
   const actions=document.createElement('div');actions.className='cardactions';
   const link=document.createElement('a');link.className='btn primary';link.href=p.product_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='VIEW AT SELLER ↗';link.style.cssText='display:block;text-align:center;flex:1';
   actions.append(link);body.append(title,meta,price,actions);card.append(photo,body);results.append(card);
