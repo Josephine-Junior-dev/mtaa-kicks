@@ -117,6 +117,8 @@ async function wooProducts(retailer: typeof RETAILERS[number], q: string) {
   if (!rows.length && q.toLowerCase() !== "shoes") rows = await fetchPage("shoes");
   return rows.filter((p: any) => matchesQuery(p._text, q));
 }
+// Best-effort isolate cache: repeat searches reuse provider results instead of spending credits.
+const discoveryCache = new Map<string, { expiresAt: number; payload: any; savedAt: number }>();
 const COUNTRY_GL: Record<string, string> = {
   "Kenya":"ke", "United States":"us", "United Kingdom":"gb", "United Arab Emirates":"ae",
   "Germany":"de", "France":"fr", "Italy":"it", "Japan":"jp", "China":"cn",
@@ -214,6 +216,10 @@ Deno.serve(async (req) => {
     const categoryTerm = category.replace(/all footwear|all styles|all shoes/ig, "")
       .replace(/women|woman|ladies|female|men|man|mens|male|unisex|kids|children/ig, "").trim();
     const searchQ = /^shoes?$/i.test(q) && categoryTerm ? categoryTerm : q;
+    const cacheKey = JSON.stringify({ q: searchQ.toLowerCase(), country: country.toLowerCase(), audience: audience.toLowerCase(), category: category.toLowerCase(), size });
+    const cached = discoveryCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return json({ ...cached.payload, cache: { hit: true, age_seconds: Math.floor((Date.now() - cached.savedAt) / 1000) } });
+    if (cached) discoveryCache.delete(cacheKey);
     const includeKenya = !country || /kenya/i.test(country);
     const tasks: Promise<any[]>[] = [];
     const warnings: string[] = [];
@@ -279,7 +285,12 @@ Deno.serve(async (req) => {
       }
     }
     rows = diversified.map(({ _text, ...p }: any) => p);
-    return json({ products: rows, total: rows.length, sellers_found: sellerGroups.size, query: q, sources_checked: (includeKenya ? RETAILERS.length : 0) + markets.length + 1, warnings });
+    const payload = { products: rows, total: rows.length, sellers_found: sellerGroups.size, query: q, sources_checked: (includeKenya ? RETAILERS.length : 0) + markets.length + 1, warnings };
+    // Cache clean results for 12 minutes; partial provider failures for only 90 seconds.
+    const ttl = warnings.length ? 90_000 : 12 * 60_000;
+    discoveryCache.set(cacheKey, { payload, savedAt: Date.now(), expiresAt: Date.now() + ttl });
+    if (discoveryCache.size > 150) [...discoveryCache.entries()].sort((a, b) => a[1].savedAt - b[1].savedAt).slice(0, 30).forEach(([key]) => discoveryCache.delete(key));
+    return json({ ...payload, cache: { hit: false, ttl_seconds: Math.floor(ttl / 1000) } });
   } catch (error) {
     console.error("mtaa-product-discovery:", error);
     return json({ error: "Unable to search live seller products" }, 500);
