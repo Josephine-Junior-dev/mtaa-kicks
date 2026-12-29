@@ -26,6 +26,20 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           supabase functions deploy mtaa-ai-assistant --project-ref ptluwoeogfkqavhspdjj --yes
+      - name: Smoke-test AI shoe assistant
+        env:
+          SUPABASE_URL: https://ptluwoeogfkqavhspdjj.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_wDsWINauH0jX9rezsEwczw_RovrM6Nv' }}
+        run: |
+          RESPONSE=$(curl --fail-with-body --silent --show-error --max-time 45 \
+            -X POST "$SUPABASE_URL/functions/v1/mtaa-ai-assistant" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            --data '{"mode":"plan","prompt":"Find affordable Nike running shoes for women in the United States under 50 US dollars"}')
+          echo "$RESPONSE" | jq '{ok,query,market,audience,category,max_price,budget_currency,error}'
+          echo "$RESPONSE" | jq -e '.ok == true and (.query | type == "string") and (.market == "United States")' >/dev/null
+          echo "AI assistant plan smoke test passed."
       - name: Smoke-test live product search
         env:
           SUPABASE_URL: https://ptluwoeogfkqavhspdjj.supabase.co
