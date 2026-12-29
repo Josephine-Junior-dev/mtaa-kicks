@@ -43,10 +43,16 @@ function matchesQuery(text: string, q: string) {
   return terms.every((term) => (aliases[term] || [term]).some((variant) => haystack.includes(variant)));
 }
 function matchesAudience(text: string, audience: string) {
+  // Retailer feeds often omit audience labels. Keep ambiguous listings rather
+  // than hiding valid shoes; exclude only clearly labelled opposite audiences.
   if (!audience || /unisex/i.test(audience)) return true;
-  if (/women|ladies|female/i.test(audience)) return /women|ladies|female|unisex|girls/i.test(text);
-  if (/men/i.test(audience)) return /men|male|unisex|boys/i.test(text);
-  if (/kids|children/i.test(audience)) return /kids|children|child|boys|girls/i.test(text);
+  const value = text.toLowerCase();
+  const womenOnly = /\\b(women|woman|ladies|female|girls|girl)\\b/.test(value);
+  const menOnly = /\\b(men|mens|man|male|boys|boy)\\b/.test(value);
+  const kidsOnly = /\\b(kids|children|child|boys|girls|toddler)\\b/.test(value);
+  if (/women|ladies|female/i.test(audience)) return !menOnly || womenOnly;
+  if (/^men$/i.test(audience)) return !womenOnly || menOnly;
+  if (/kids|children/i.test(audience)) return kidsOnly || (!womenOnly && !menOnly);
   return true;
 }
 async function getJson(url: string) {
@@ -100,14 +106,22 @@ const COUNTRY_CURRENCY: Record<string, string> = {
 async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
   const key = Deno.env.get("SERPER_API_KEY");
   if (!key) throw new Error("SERPER_API_KEY is not configured in Supabase Edge Function secrets");
-  const response = await fetch("https://google.serper.dev/shopping", {
-    method: "POST",
-    headers: { "X-API-KEY": key, "Content-Type": "application/json" },
-    body: JSON.stringify({ q: searchTerm || q || "shoes", gl, hl: "en", num: 20 }),
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) throw new Error("Shopping search returned HTTP " + response.status);
-  const data = await response.json();
+  async function requestShopping(term: string) {
+    const response = await fetch("https://google.serper.dev/shopping", {
+      method: "POST",
+      headers: { "X-API-KEY": key, "Content-Type": "application/json" },
+      body: JSON.stringify({ q: term || "shoes", gl, hl: "en", num: 20 }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error("Shopping search returned HTTP " + response.status);
+    return await response.json();
+  }
+  let data = await requestShopping(searchTerm || q || "shoes");
+  // Some shopping providers return no cards for a short exact phrase. Retry
+  // once with a footwear context before reporting an empty market.
+  if (!(data.shopping || []).length && q.toLowerCase() !== "shoes") {
+    data = await requestShopping((searchTerm || q) + " shoes");
+  }
   return (data.shopping || []).flatMap((p: any, i: number) => {
     const title = String(p.title || "").trim();
     const link = String(p.link || "").trim();
