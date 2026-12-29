@@ -167,12 +167,16 @@ Deno.serve(async (req) => {
     const country = String(body.country || "").trim().slice(0, 60);
     const audience = String(body.audience || "").trim().slice(0, 30);
     const category = String(body.category || "").trim().slice(0, 50);
+    // A selected category must narrow the default "shoes" query.
+    const categoryTerm = category.replace(/all footwear|all styles|all shoes/ig, "")
+      .replace(/women|woman|ladies|female|men|man|mens|male|unisex|kids|children/ig, "").trim();
+    const searchQ = /^shoes?$/i.test(q) && categoryTerm ? categoryTerm : q;
     const includeKenya = !country || /kenya/i.test(country);
     const tasks: Promise<any[]>[] = [];
     const warnings: string[] = [];
     if (includeKenya) {
       for (const retailer of RETAILERS) {
-        tasks.push(wooProducts(retailer, q).catch((e) => {
+        tasks.push(wooProducts(retailer, searchQ).catch((e) => {
           warnings.push(retailer.name + ": catalogue unavailable (" + e.message + ")");
           return [];
         }));
@@ -184,13 +188,13 @@ Deno.serve(async (req) => {
     // clear the country filter in the website so they always use worldwide mode.
     const markets = country ? [COUNTRY_GL[country] || "ke"] : [...new Set(Object.values(COUNTRY_GL))];
     for (const gl of markets) {
-      const shoppingQuery = (!q || /^shoes?$/i.test(q)) && category ? category + " shoes" : q;
-      tasks.push(googleShoppingProducts(q, gl, shoppingQuery).catch((e) => {
+      const shoppingQuery = searchQ;
+      tasks.push(googleShoppingProducts(searchQ, gl, shoppingQuery).catch((e) => {
         warnings.push("Google Shopping (" + gl.toUpperCase() + "): " + e.message);
         return [];
       }));
     }
-    tasks.push(shoPeakProducts(q, country).catch((e) => {
+    tasks.push(shoPeakProducts(searchQ, country).catch((e) => {
       warnings.push("Shopeak marketplace: unavailable (" + e.message + ")");
       return [];
     }));
