@@ -47,9 +47,9 @@ function matchesAudience(text: string, audience: string) {
   // than hiding valid shoes; exclude only clearly labelled opposite audiences.
   if (!audience || /unisex/i.test(audience)) return true;
   const value = text.toLowerCase();
-  const womenOnly = /\\b(women|woman|ladies|female|girls|girl)\\b/.test(value);
-  const menOnly = /\\b(men|mens|man|male|boys|boy)\\b/.test(value);
-  const kidsOnly = /\\b(kids|children|child|boys|girls|toddler)\\b/.test(value);
+  const womenOnly = /\b(women|woman|ladies|female|girls|girl)\b/.test(value);
+  const menOnly = /\b(men|mens|man|male|boys|boy)\b/.test(value);
+  const kidsOnly = /\b(kids|children|child|boys|girls|toddler)\b/.test(value);
   if (/women|ladies|female/i.test(audience)) return !menOnly || womenOnly;
   if (/^men$/i.test(audience)) return !womenOnly || menOnly;
   if (/kids|children/i.test(audience)) return kidsOnly || (!womenOnly && !menOnly);
@@ -123,7 +123,7 @@ async function wooProducts(retailer: typeof RETAILERS[number], q: string) {
   return rows.filter((p: any) => matchesQuery(p._text, q));
 }
 const COUNTRY_GL: Record<string, string> = {
-  "Kenya":"ke", "United States":"us", "United Kingdom":"uk", "United Arab Emirates":"ae",
+  "Kenya":"ke", "United States":"us", "United Kingdom":"gb", "United Arab Emirates":"ae",
   "Germany":"de", "France":"fr", "Italy":"it", "Japan":"jp", "China":"cn",
   "South Korea":"kr", "South Africa":"za", "Canada":"ca", "Australia":"au",
 };
@@ -139,8 +139,8 @@ async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
     const response = await fetch("https://google.serper.dev/shopping", {
       method: "POST",
       headers: { "X-API-KEY": key, "Content-Type": "application/json" },
-      body: JSON.stringify({ q: term || "shoes", gl, hl: "en", num: 20 }),
-      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({ q: term || "shoes", gl, hl: "en", page: 1 }),
+      signal: AbortSignal.timeout(18000),
     });
     if (!response.ok) throw new Error("Shopping search returned HTTP " + response.status);
     return await response.json();
@@ -246,7 +246,7 @@ Deno.serve(async (req) => {
     const batches = await Promise.all(tasks);
     let rows = batches.flat().filter((p: any) => {
       const text = [p.name, p.brand, p.seller_name, p._text].join(" ");
-      return matchesAudience(text, audience) && (!size || (p.available_sizes || []).some((v: any) => String(v).replace(/[^0-9.]/g, "") === size) || new RegExp("(?:EU|EUR|European\\\\s+size|size)\\\\s*[:#-]?\\\\s*" + size + "(?:\\\\.0)?(?:\\\\b|$)", "i").test(String(p.size_text || "")));
+      return matchesAudience(text, audience) && (!size || (p.available_sizes || []).some((v: any) => String(v).replace(/[^0-9.]/g, "") === size) || new RegExp("(?:EU|EUR|European\\s+size|size)\\s*[:#-]?\\s*" + size + "(?:\\.0)?(?:\\b|$)", "i").test(String(p.size_text || "")));
     });
     // Remove only duplicate product links, not different offers from different sellers.
     const seen = new Set<string>();
