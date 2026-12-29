@@ -63,9 +63,16 @@ async function runGlobalSearch(term){
   const count=document.createElement('div');count.className='countnote';count.style.cssText='grid-column:1/-1;color:#d8dfce;padding:3px 2px 8px';
   count.textContent=rows.length+' live listing(s) · '+Number(data?.sellers_found||0)+' seller(s) · '+Number(data?.sources_checked||0)+' sources checked';
   results.append(count);
+  const warnings=Array.isArray(data?.warnings)?data.warnings:[];
+  if(warnings.length){
+   const details=document.createElement('details');
+   details.style.cssText='grid-column:1/-1;color:#d8dfce;background:#292e27;border-radius:8px;padding:10px 12px;font-size:12px';
+   const summary=document.createElement('summary');summary.textContent='Some catalogues did not respond ('+warnings.length+')';
+   const note=document.createElement('p');note.style.whiteSpace='pre-wrap';note.textContent=warnings.join('\\n');
+   details.append(summary,note);results.append(details);
+  }
   if(!rows.length){
    const box=document.createElement('div');box.className='empty';box.style.gridColumn='1/-1';
-   const warnings=Array.isArray(data?.warnings)?data.warnings:[];
    const title=document.createElement('h3');title.textContent='No live matching products found';
    const message=document.createElement('p');message.textContent='We checked '+Number(data?.sources_checked||0)+' catalogue sources. Try a shorter brand or shoe name, or clear the filters.';
    box.append(title,message);
@@ -160,6 +167,7 @@ async function runGlobalSearch(term){
 })();
 document.getElementById('globalSearchBtn')?.addEventListener('click',()=>runGlobalSearch());
 document.getElementById('globalQuery')?.addEventListener('keydown',e=>{if(e.key==='Enter')runGlobalSearch()});
+['globalMarket','globalAudience','globalType'].forEach(id=>document.getElementById(id)?.addEventListener('change',()=>runGlobalSearch()));
 document.getElementById('brandChips')?.addEventListener('click',e=>{const b=e.target.closest('[data-brand]');if(!b)return;const market=document.getElementById('globalMarket');if(market)market.value='';document.querySelectorAll('#brandChips [data-brand]').forEach(x=>x.classList.toggle('active',x===b));runGlobalSearch(b.dataset.brand)});
 // Populate the global discovery shelf with real current listings on first visit.
 window.addEventListener('load',()=>setTimeout(()=>runGlobalSearch('shoes'),900),{once:true});
