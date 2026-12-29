@@ -45,7 +45,7 @@ let mtaaSearchSequence=0;
 async function runGlobalSearch(term){
  const input=document.getElementById('globalQuery'),results=document.getElementById('globalResults');
  const button=document.getElementById('globalSearchBtn');
- if(!input||!results||!window.sb){if(results)results.innerHTML='<div class="empty" style="grid-column:1/-1">Search is connecting. Please refresh in a moment.</div>';return}
+ if(!input||!results||typeof sb==='undefined'){if(results)results.innerHTML='<div class="empty" style="grid-column:1/-1">Search is connecting. Please refresh in a moment.</div>';return}
  const q=String(term||input.value||'').trim()||'shoes';
  input.value=q;
  const market=document.getElementById('globalMarket')?.value||'';
