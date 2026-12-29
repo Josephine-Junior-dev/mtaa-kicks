@@ -134,10 +134,10 @@ async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
     const response = await fetch("https://google.serper.dev/shopping", {
       method: "POST",
       headers: { "X-API-KEY": key, "Content-Type": "application/json" },
-      body: JSON.stringify({ q: term || "shoes", gl, hl: "en", page }),
-      signal: AbortSignal.timeout(9000),
+      body: JSON.stringify({ q: term || "shoes", gl, hl: "en", num: 40 }),
+      signal: AbortSignal.timeout(7000),
     });
-    if (!response.ok) throw new Error("Shopping search returned HTTP " + response.status);
+    if (!response.ok) { const detail = await response.text().catch(() => ""); throw new Error("Shopping search returned HTTP " + response.status + (detail ? ": " + detail.slice(0, 220) : "")); }
     return await response.json();
   }
   const term = searchTerm || q || "shoes";
@@ -245,7 +245,7 @@ Deno.serve(async (req) => {
     // holding the entire global search response open.
     const boundedTasks = tasks.map((task) => Promise.race([
       task,
-      new Promise<any[]>((resolve) => setTimeout(() => resolve([]), 10000)),
+      new Promise<any[]>((resolve) => setTimeout(() => resolve([]), 8000)),
     ]));
     const batches = await Promise.all(boundedTasks);
     let rows = batches.flat().filter((p: any) => {
