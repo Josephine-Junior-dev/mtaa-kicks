@@ -62,12 +62,40 @@ async function getJson(url: string) {
 }
 async function wooProducts(retailer: typeof RETAILERS[number], q: string) {
   async function fetchPage(search: string) {
-    const url = new URL(retailer.api);
-    url.searchParams.set("per_page", "50");
-    url.searchParams.set("orderby", "date");
-    url.searchParams.set("order", "desc");
-    if (search && search.toLowerCase() !== "shoes") url.searchParams.set("search", search);
-    const data = await getJson(url.toString());
+    const primary = new URL(retailer.api);
+    primary.searchParams.set("per_page", "50");
+    primary.searchParams.set("orderby", "date");
+    primary.searchParams.set("order", "desc");
+    if (search && search.toLowerCase() !== "shoes") primary.searchParams.set("search", search);
+
+    // Some WordPress hosts disable pretty REST permalinks or redirect between
+    // www and apex domains. Try the standard Store API, query-route fallback,
+    // and alternate hostname before marking a retailer unavailable.
+    const candidates = [primary.toString()];
+    const queryRoute = new URL(retailer.url);
+    queryRoute.searchParams.set("rest_route", "/wc/store/v1/products");
+    for (const [key, value] of primary.searchParams) queryRoute.searchParams.set(key, value);
+    candidates.push(queryRoute.toString());
+    const host = primary.hostname.startsWith("www.") ? primary.hostname.slice(4) : "www." + primary.hostname;
+    const alternate = new URL(primary.toString());
+    alternate.hostname = host;
+    candidates.push(alternate.toString());
+    const alternateRoute = new URL(queryRoute.toString());
+    alternateRoute.hostname = host;
+    candidates.push(alternateRoute.toString());
+
+    let data: any = null;
+    let lastError: unknown = null;
+    for (const endpoint of [...new Set(candidates)]) {
+      try {
+        data = await getJson(endpoint);
+        if (Array.isArray(data)) break;
+        throw new Error("Store API returned a non-product response");
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (!Array.isArray(data)) throw lastError || new Error("No working WooCommerce Store API endpoint");
     return (Array.isArray(data) ? data : []).map((p: any) => {
       const priceData = p.prices || {};
       const minor = Number(priceData.currency_minor_unit ?? 2);
