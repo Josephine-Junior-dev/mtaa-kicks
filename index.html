@@ -93,9 +93,25 @@ async function runGlobalSearch(term){
    results.append(box);return;
   }
   const fxRates={};for(const currency of [...new Set(rows.map(p=>String(p.currency||'KES').toUpperCase()))])fxRates[currency]=await getMtaaFx(currency,displayCurrency).catch(()=>null);
-  const comparisonGroups=new Map();
-  rows.forEach(p=>{const key=String(p.name||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();if(!key)return;if(!comparisonGroups.has(key))comparisonGroups.set(key,[]);comparisonGroups.get(key).push(p)});
-  const comparable=[...comparisonGroups.values()].filter(group=>new Set(group.map(p=>(p.seller_name||p.seller_url||'').toLowerCase()).filter(Boolean)).size>1);
+  // Match the same shoe across retailers even when titles differ slightly.
+  // Strip audience, colour, size and generic footwear words, then compare model tokens.
+  const productTokens=p=>String(p.name||'').toLowerCase().replace(/\\b(women|woman|ladies|female|men|mens|man|male|unisex|kids|children|child|boys|girls|shoe|shoes|sneaker|sneakers|trainer|trainers|footwear|running|style|new|with|for|the|and|eu|size|black|white|red|blue|green|grey|gray|pink|beige|brown|navy)\\b/g,' ').replace(/\\b(?:eu\\s*)?\\d{2}(?:\\.5)?\\b/g,' ').split(/[^a-z0-9]+/).filter(t=>t.length>1);
+  const productIdentity=p=>productTokens(p).join(' ');
+  const comparisonGroups=[];
+  rows.forEach(p=>{
+   const tokens=productTokens(p);if(!tokens.length)return;
+   let group=comparisonGroups.find(g=>{
+    const other=productTokens(g[0]);const shared=tokens.filter(t=>other.includes(t));
+    const union=new Set([...tokens,...other]).size;
+    const overlap=shared.length/Math.max(1,union);
+    const hasModelNumber=tokens.some(t=>/\\d/.test(t))&&other.some(t=>/\\d/.test(t)&&tokens.includes(t));
+    const brand=String(p.brand||'').toLowerCase(),otherBrand=String(g[0].brand||'').toLowerCase();
+    const brandCompatible=!brand||!otherBrand||brand===otherBrand||brand.includes(otherBrand)||otherBrand.includes(brand);
+    return brandCompatible&&shared.length>=2&&(overlap>=0.62||hasModelNumber&&overlap>=0.48);
+   });
+   if(!group){group=[p];comparisonGroups.push(group)}else group.push(p);
+  });
+  const comparable=comparisonGroups.filter(group=>new Set(group.map(p=>(p.seller_name||p.seller_url||'').toLowerCase()).filter(Boolean)).size>1);
   if(comparable.length){
    const panel=document.createElement('section');panel.style.cssText='grid-column:1/-1;background:#fff;color:#171717;border-radius:12px;padding:16px;margin:4px 0 10px';
    const heading=document.createElement('h3');heading.textContent='PRICE COMPARISON · SAME SHOE, DIFFERENT SELLERS';heading.style.margin='0 0 5px';
@@ -107,14 +123,14 @@ async function runGlobalSearch(term){
   rows.forEach(p=>{
    const card=document.createElement('article');card.className='card';
    const photo=document.createElement('div');photo.className='photo';
-   const imageCandidates=[p.image_url,...(p.image_urls||[])].filter(Boolean);if(imageCandidates.length){
+   const imageCandidates=[p.image_url,p.thumbnail_url,p.thumbnail,...(Array.isArray(p.image_urls)?p.image_urls:[])].filter((v,i,a)=>typeof v==='string'&&/^https?:\\/\\//i.test(v)&&a.indexOf(v)===i);if(imageCandidates.length){
     const img=document.createElement('img');
     img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
     let imageIndex=0;img.src=imageCandidates[imageIndex];img.alt=p.name||'Shoe';
-    img.onerror=()=>{imageIndex++;if(imageIndex<imageCandidates.length){img.src=imageCandidates[imageIndex];return}img.remove();photo.classList.add('image-failed');const fallback=document.createElement('div');fallback.className='image-fallback';fallback.innerHTML='<span aria-hidden="true">👟</span><small>Seller image unavailable at source</small>';photo.prepend(fallback)};
+    img.onerror=()=>{imageIndex++;if(imageIndex<imageCandidates.length){img.src=imageCandidates[imageIndex];return}img.remove();photo.classList.add('image-failed');const fallback=document.createElement('div');fallback.className='image-fallback';fallback.innerHTML='<span aria-hidden="true">👟</span><small>Product photo unavailable · check seller listing</small>';photo.prepend(fallback)};
     photo.append(img);
    }else{
-    photo.classList.add('image-failed');const fallback=document.createElement('div');fallback.className='image-fallback';fallback.innerHTML='<span aria-hidden="true">👟</span><small>No product image supplied</small>';photo.append(fallback);
+    photo.classList.add('image-failed');const fallback=document.createElement('div');fallback.className='image-fallback';fallback.innerHTML='<span aria-hidden="true">👟</span><small>No product photo supplied · open seller listing</small>';photo.append(fallback);
    }
    const badge=document.createElement('span');badge.className='tag';badge.textContent=p.seller_verified?'SELLER VERIFIED':'LIVE SELLER';photo.append(badge);
    const body=document.createElement('div');body.className='cardbody';
