@@ -161,7 +161,7 @@ async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
       id: "google-shopping:" + (p.productId || i + ":" + link),
       name: title, brand: "", price: Number.isFinite(numeric) ? numeric : 0,
       currency: currency === "£" ? "GBP" : currency === "€" ? "EUR" : currency,
-      image_url: image, image_urls: [image, p.thumbnail, p.image].filter((v: any) => typeof v === "string" && /^https?:\\/\\//i.test(v)), stock: 0, available_sizes: [], size_text: "", seller_name: String(p.source || "Online retailer"),
+      image_url: image, image_urls: [image, p.thumbnail, p.image].filter((v: any) => typeof v === "string" && (v.startsWith("https://") || v.startsWith("http://"))), stock: 0, available_sizes: [], size_text: "", seller_name: String(p.source || "Online retailer"),
       seller_verified: false, city: "", country: COUNTRY_LABEL[gl] || gl.toUpperCase(),
       product_url: link, seller_url: link, source: "Google Shopping live listing",
       _text: [title, p.source, p.delivery, p.rating].join(" "),
