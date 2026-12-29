@@ -134,7 +134,7 @@ async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
     const response = await fetch("https://google.serper.dev/shopping", {
       method: "POST",
       headers: { "X-API-KEY": key, "Content-Type": "application/json" },
-      body: JSON.stringify({ q: term || "shoes", gl, hl: "en", num: 40 }),
+      body: JSON.stringify({ q: term || "shoes", gl, hl: "en", num: 10 }),
       signal: AbortSignal.timeout(7000),
     });
     if (!response.ok) { const detail = await response.text().catch(() => ""); throw new Error("Shopping search returned HTTP " + response.status + (detail ? ": " + detail.slice(0, 220) : "")); }
