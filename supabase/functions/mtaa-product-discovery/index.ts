@@ -135,27 +135,31 @@ const COUNTRY_CURRENCY: Record<string, string> = {
 async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
   const key = Deno.env.get("SERPER_API_KEY");
   if (!key) throw new Error("SERPER_API_KEY is not configured in Supabase Edge Function secrets");
-  async function requestShopping(term: string) {
+  async function requestShopping(term: string, page: number) {
     const response = await fetch("https://google.serper.dev/shopping", {
       method: "POST",
       headers: { "X-API-KEY": key, "Content-Type": "application/json" },
-      body: JSON.stringify({ q: term || "shoes", gl, hl: "en", page: 1 }),
+      body: JSON.stringify({ q: term || "shoes", gl, hl: "en", page }),
       signal: AbortSignal.timeout(18000),
     });
     if (!response.ok) throw new Error("Shopping search returned HTTP " + response.status);
     return await response.json();
   }
-  let data = await requestShopping(searchTerm || q || "shoes");
-  // Some shopping providers return no cards for a short exact phrase. Retry
-  // once with a footwear context before reporting an empty market.
-  if (!(data.shopping || []).length && q.toLowerCase() !== "shoes") {
-    data = await requestShopping((searchTerm || q) + " shoes");
+  const term = searchTerm || q || "shoes";
+  const first = await requestShopping(term, 1);
+  // Fetch a second real provider page to widen the seller pool. If page two
+  // is unavailable, retain page one rather than failing the market.
+  const second = await requestShopping(term, 2).catch(() => ({ shopping: [] }));
+  let cards = [...(first.shopping || []), ...(second.shopping || [])];
+  if (!cards.length && q.toLowerCase() !== "shoes") {
+    const broad = await requestShopping(term + " shoes", 1);
+    cards = broad.shopping || [];
   }
-  return (data.shopping || []).flatMap((p: any, i: number) => {
+  return cards.flatMap((p: any, i: number) => {
     const title = String(p.title || "").trim();
     const link = String(p.link || "").trim();
     const image = String(p.imageUrl || p.thumbnail || "").trim();
-    if (!title || !link || !image || !shoePattern.test(title) || !matchesQuery(title, q)) return [];
+    if (!title || !link || !shoePattern.test(title) || !matchesQuery(title, q)) return [];
     const priceText = String(p.price || "");
     const numeric = Number(priceText.replace(/[^0-9.,]/g, "").replace(/,(?=\d{3}(?:\D|$))/g, "").replace(",", "."));
     const currency = (priceText.match(/KES|KSh|USD|US\$|GBP|£|EUR|€|AED|ZAR|CAD|AUD|JPY|CNY|KRW/i)?.[0] || COUNTRY_CURRENCY[gl] || "USD").toUpperCase().replace("KSH","KES").replace("US$","USD");
@@ -163,7 +167,7 @@ async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
       id: "google-shopping:" + (p.productId || i + ":" + link),
       name: title, brand: "", price: Number.isFinite(numeric) ? numeric : 0,
       currency: currency === "£" ? "GBP" : currency === "€" ? "EUR" : currency,
-      image_url: image, image_urls: [image], stock: 0, available_sizes: [], size_text: "", seller_name: String(p.source || "Online retailer"),
+      image_url: image, image_urls: [image, p.thumbnail, p.image].filter((v: any) => typeof v === "string" && /^https?:\\/\\//i.test(v)), stock: 0, available_sizes: [], size_text: "", seller_name: String(p.source || "Online retailer"),
       seller_verified: false, city: "", country: COUNTRY_LABEL[gl] || gl.toUpperCase(),
       product_url: link, seller_url: link, source: "Google Shopping live listing",
       _text: [title, p.source, p.delivery, p.rating].join(" "),
