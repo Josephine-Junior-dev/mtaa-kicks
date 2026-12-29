@@ -25,18 +25,23 @@ jobs:
           SUPABASE_URL: https://ptluwoeogfkqavhspdjj.supabase.co
           SUPABASE_ANON_KEY: sb_publishable_wDsWINauH0jX9rezsEwczw_RovrM6Nv
         run: |
-          for QUERY in shoes "Nike Air Max"; do
-            echo "Testing live catalogue query: $QUERY"
-            RESPONSE=$(curl --fail-with-body --silent --show-error --max-time 35 \
+          while IFS='|' read -r QUERY CATEGORY AUDIENCE; do
+            echo "Testing live catalogue query: $QUERY (category=$CATEGORY, audience=$AUDIENCE)"
+            RESPONSE=$(curl --fail-with-body --silent --show-error --max-time 45 \
               -X POST "$SUPABASE_URL/functions/v1/mtaa-product-discovery" \
               -H "apikey: $SUPABASE_ANON_KEY" \
               -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
               -H "Content-Type: application/json" \
-              --data "$(jq -n --arg q "$QUERY" '{q:$q}')")
-            echo "$RESPONSE" | jq '{query,total,sources_checked,error,warnings}'
+              --data "$(jq -n --arg q "$QUERY" --arg category "$CATEGORY" --arg audience "$AUDIENCE" '{q:$q,category:$category,audience:$audience}')")
+            echo "$RESPONSE" | jq --arg query "$QUERY" '{query:$query,total,sources_checked,error,warnings}'
             TOTAL=$(echo "$RESPONSE" | jq -r '.total // 0')
             if [ "$TOTAL" -eq 0 ]; then
               echo "::error::Live search returned zero products for: $QUERY"
               exit 1
             fi
-          done
+          done <<'TESTS'
+          shoes|All footwear|All shoppers
+          Nike Air Max|Sneakers|All shoppers
+          heels|Heels|Women
+          flats|Flats|Women
+          TESTS
