@@ -109,7 +109,7 @@ async function wooProducts(retailer: typeof RETAILERS[number], q: string) {
         brand: attributes.find((a: string) => /brand/i.test(a))?.replace(/brand/ig, "").trim() || "",
         price: amount, currency: priceData.currency_code || "KES",
         image_url: p.images?.[0]?.src || "", image_urls: (p.images || []).map((image: any) => image.src).filter(Boolean), stock: p.is_in_stock ? 1 : 0,
-        available_sizes: [...new Set(attributes.join(" ").match(/\\b(?:EU\\s*)?(?:3[5-9]|4[0-9]|5[0-3])(?:\\.5)?\\b/gi) || [])], size_text: attributes.join(" "),
+        available_sizes: [...new Set(attributes.join(" ").match(/\b(?:EU\s*)?(?:3[5-9]|4[0-9]|5[0-3])(?:\.5)?\b/gi) || [])], size_text: attributes.join(" "),
         seller_name: retailer.name, seller_verified: false, city: "Kenya", country: retailer.country,
         product_url: p.permalink || retailer.url, seller_url: retailer.url,
         source: "Retailer public product catalogue", _text: text,
@@ -194,7 +194,7 @@ async function shoPeakProducts(q: string, country: string) {
       id: p._id, name: p.title, brand: p.brand_name || "",
       price: Number(p.price || 0), currency: p.currency || s.currency || "KES",
       image_url: p.thumbnail.url, image_urls: (p.images || []).map((image: any) => image.url || image).filter((url: any) => typeof url === "string"), stock: Number(p.stock || 0),
-      available_sizes: [...new Set(String(text).match(/\\b(?:EU\\s*)?(?:3[5-9]|4[0-9]|5[0-3])(?:\\.5)?\\b/gi) || [])], size_text: text,
+      available_sizes: [...new Set(String(text).match(/\b(?:EU\s*)?(?:3[5-9]|4[0-9]|5[0-3])(?:\.5)?\b/gi) || [])], size_text: text,
       seller_name: s.store_name, seller_verified: Boolean(s.verified),
       city: s.city || "", country: s.country || "",
       product_url: base + "/products/" + encodeURIComponent(p.slug || p._id),
@@ -246,7 +246,7 @@ Deno.serve(async (req) => {
     const batches = await Promise.all(tasks);
     let rows = batches.flat().filter((p: any) => {
       const text = [p.name, p.brand, p.seller_name, p._text].join(" ");
-      return matchesAudience(text, audience) && (!size || (p.available_sizes || []).map(String).includes(size) || new RegExp("(?:EU|EUR|size)?\\\\s*" + size + "(?:\\\\b|$)", "i").test(String(p.size_text || p._text || "")));
+      return matchesAudience(text, audience) && (!size || (p.available_sizes || []).some((v: any) => String(v).replace(/[^0-9.]/g, "") === size) || new RegExp("(?:EU|EUR|European\\\\s+size|size)\\\\s*[:#-]?\\\\s*" + size + "(?:\\\\.0)?(?:\\\\b|$)", "i").test(String(p.size_text || "")));
     });
     // Remove only duplicate product links, not different offers from different sellers.
     const seen = new Set<string>();
