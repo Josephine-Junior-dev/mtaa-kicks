@@ -129,7 +129,7 @@ const COUNTRY_GL: Record<string, string> = {
 };
 const COUNTRY_LABEL: Record<string, string> = Object.fromEntries(Object.entries(COUNTRY_GL).map(([name, code]) => [code, name]));
 const COUNTRY_CURRENCY: Record<string, string> = {
-  ke:"KES", us:"USD", uk:"GBP", ae:"AED", de:"EUR", fr:"EUR", it:"EUR",
+  ke:"KES", us:"USD", gb:"GBP", ae:"AED", de:"EUR", fr:"EUR", it:"EUR",
   jp:"JPY", cn:"CNY", kr:"KRW", za:"ZAR", ca:"CAD", au:"AUD",
 };
 async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
