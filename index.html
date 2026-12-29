@@ -157,6 +157,7 @@ async function runGlobalSearch(term){
    const link=document.createElement('a');link.className='btn primary';link.href=p.product_url||p.seller_url||'#';link.target='_blank';link.rel='noopener noreferrer';link.textContent='VIEW AT SELLER ↗';link.style.cssText='display:block;text-align:center;flex:1';
    actions.append(link);if(!body.contains(title))body.append(title,meta,price);body.append(actions);card.append(photo,body);results.append(card);
   });
+  await showMtaaAiRecommendations(rows,results);
  }catch(error){
   if(sequence!==mtaaSearchSequence)return;
   console.error('Mtaa live search:',error);
@@ -164,6 +165,41 @@ async function runGlobalSearch(term){
  }finally{
   if(sequence===mtaaSearchSequence&&button){button.disabled=false;button.textContent='SEARCH LIVE PRODUCTS'}
  }
+}
+let mtaaAiPrompt='';
+async function askMtaaAi(){
+ const field=document.getElementById('mtaaAiPrompt'),status=document.getElementById('mtaaAiStatus'),button=document.getElementById('mtaaAiAsk');
+ const prompt=String(field?.value||'').trim();if(!prompt){if(status)status.textContent='Please describe the shoes you want.';return}
+ if(button){button.disabled=true;button.textContent='UNDERSTANDING YOUR REQUEST…'}
+ if(status)status.textContent='AI is understanding your request and preparing a real catalogue search…';
+ try{
+  const {data,error}=await sb.functions.invoke('mtaa-ai-assistant',{body:{mode:'plan',prompt}});
+  if(error)throw error;if(!data?.ok)throw new Error(data?.error||'AI could not understand that request.');
+  mtaaAiPrompt=prompt;
+  const market=document.getElementById('globalMarket'),audience=document.getElementById('globalAudience'),type=document.getElementById('globalType'),size=document.getElementById('globalSize'),query=document.getElementById('globalQuery');
+  if(market)market.value=data.market||'';if(audience)audience.value=data.audience||'';if(type)type.value=data.category||'';if(size)size.value=data.size||'';if(query)query.value=data.query||'shoes';
+  if(status)status.textContent='AI understood: '+(data.shopping_advice||'Searching live listings now.')+' '+(data.market?'Market: '+data.market+'.':'Searching worldwide.');
+  await runGlobalSearch(data.query||'shoes');
+ }catch(error){console.error('Mtaa AI assistant:',error);if(status)status.textContent='AI assistant could not connect: '+(error?.message||'Please try again.');}
+ finally{if(button){button.disabled=false;button.textContent='ASK AI & FIND REAL SHOES'}}
+}
+document.getElementById('mtaaAiAsk')?.addEventListener('click',askMtaaAi);
+document.getElementById('mtaaAiPrompt')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();askMtaaAi()}});
+async function showMtaaAiRecommendations(rows,results){
+ if(!mtaaAiPrompt||!Array.isArray(rows)||!rows.length)return;
+ const status=document.getElementById('mtaaAiStatus');if(status)status.textContent='Live listings found. AI is comparing real products…';
+ try{
+  const candidates=rows.slice(0,30).map(p=>({id:p.id,name:p.name,brand:p.brand,price:p.price,currency:p.currency,seller_name:p.seller_name,country:p.country,available_sizes:p.available_sizes,product_url:p.product_url}));
+  const {data,error}=await sb.functions.invoke('mtaa-ai-assistant',{body:{mode:'recommend',prompt:mtaaAiPrompt,products:candidates}});
+  if(error)throw error;if(!data?.ok)throw new Error(data?.error||'AI recommendation unavailable.');
+  const byId=new Map(rows.map(p=>[String(p.id),p]));
+  const panel=document.createElement('section');panel.style.cssText='grid-column:1/-1;background:#eff5e5;border:1px solid #d5e2c2;color:#1c2914;border-radius:12px;padding:15px;margin:5px 0 12px';
+  const title=document.createElement('h3');title.textContent='✨ AI recommendations from real listings';title.style.margin='0 0 6px';
+  const summary=document.createElement('p');summary.textContent=data.summary||'These listings best match your request.';summary.style.margin='0 0 10px';panel.append(title,summary);
+  (data.recommendations||[]).forEach(rec=>{const p=byId.get(String(rec.id));if(!p)return;const line=document.createElement('div');line.style.cssText='display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid #d5e2c2';const details=document.createElement('div');const name=document.createElement('b');name.textContent=p.name;const reason=document.createElement('div');reason.textContent=rec.reason||'Matches your request.';reason.style.cssText='font-size:12px;margin-top:4px';details.append(name,reason);const link=document.createElement('a');link.href=p.product_url||p.seller_url||'#';link.target='_blank';link.rel='noopener noreferrer';link.textContent='VIEW REAL LISTING ↗';link.style.cssText='font-weight:800;color:#405b1d;font-size:12px';line.append(details,link);panel.append(line)});
+  if(!(data.recommendations||[]).length){const note=document.createElement('p');note.textContent='No suitable products could be recommended from the listings returned. Try broadening your search.';panel.append(note)}
+  results.prepend(panel);if(status)status.textContent='AI recommendations are based on '+(data.recommendations||[]).length+' real listing(s). Reconfirm stock, price and sizes with the seller.';
+ }catch(error){console.error('Mtaa AI recommendations:',error);if(status)status.textContent='Live listings are shown. AI ranking is temporarily unavailable: '+(error?.message||'try again later.')} 
 }
 // Refresh category photography on every visit, then shuffle the category shelf.
 (function(){
