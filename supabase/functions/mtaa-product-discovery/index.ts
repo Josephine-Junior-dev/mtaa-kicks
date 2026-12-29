@@ -108,12 +108,13 @@ async function wooProducts(retailer: typeof RETAILERS[number], q: string) {
         id: retailer.name + ":" + p.id, name: p.name,
         brand: attributes.find((a: string) => /brand/i.test(a))?.replace(/brand/ig, "").trim() || "",
         price: amount, currency: priceData.currency_code || "KES",
-        image_url: p.images?.[0]?.src || "", stock: p.is_in_stock ? 1 : 0,
+        image_url: p.images?.[0]?.src || "", image_urls: (p.images || []).map((image: any) => image.src).filter(Boolean), stock: p.is_in_stock ? 1 : 0,
+        available_sizes: [...new Set(attributes.join(" ").match(/\\b(?:EU\\s*)?(?:3[5-9]|4[0-9]|5[0-3])(?:\\.5)?\\b/gi) || [])], size_text: attributes.join(" "),
         seller_name: retailer.name, seller_verified: false, city: "Kenya", country: retailer.country,
         product_url: p.permalink || retailer.url, seller_url: retailer.url,
         source: "Retailer public product catalogue", _text: text,
       };
-    }).filter((p: any) => p.stock > 0 && p.image_url && shoePattern.test(p._text));
+    }).filter((p: any) => p.stock > 0 && shoePattern.test(p._text));
   }
   let rows = await fetchPage(q);
   // A strict retailer search can miss titles with different word order. Retry
@@ -162,7 +163,7 @@ async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
       id: "google-shopping:" + (p.productId || i + ":" + link),
       name: title, brand: "", price: Number.isFinite(numeric) ? numeric : 0,
       currency: currency === "£" ? "GBP" : currency === "€" ? "EUR" : currency,
-      image_url: image, stock: 0, seller_name: String(p.source || "Online retailer"),
+      image_url: image, image_urls: [image], stock: 0, available_sizes: [], size_text: "", seller_name: String(p.source || "Online retailer"),
       seller_verified: false, city: "", country: COUNTRY_LABEL[gl] || gl.toUpperCase(),
       product_url: link, seller_url: link, source: "Google Shopping live listing",
       _text: [title, p.source, p.delivery, p.rating].join(" "),
@@ -192,7 +193,8 @@ async function shoPeakProducts(q: string, country: string) {
     return [{
       id: p._id, name: p.title, brand: p.brand_name || "",
       price: Number(p.price || 0), currency: p.currency || s.currency || "KES",
-      image_url: p.thumbnail.url, stock: Number(p.stock || 0),
+      image_url: p.thumbnail.url, image_urls: (p.images || []).map((image: any) => image.url || image).filter((url: any) => typeof url === "string"), stock: Number(p.stock || 0),
+      available_sizes: [...new Set(String(text).match(/\\b(?:EU\\s*)?(?:3[5-9]|4[0-9]|5[0-3])(?:\\.5)?\\b/gi) || [])], size_text: text,
       seller_name: s.store_name, seller_verified: Boolean(s.verified),
       city: s.city || "", country: s.country || "",
       product_url: base + "/products/" + encodeURIComponent(p.slug || p._id),
@@ -209,6 +211,7 @@ Deno.serve(async (req) => {
     const country = String(body.country || "").trim().slice(0, 60);
     const audience = String(body.audience || "").trim().slice(0, 30);
     const category = String(body.category || "").trim().slice(0, 50);
+    const size = String(body.size || "").trim().slice(0, 8);
     // A selected category must narrow the default "shoes" query.
     const categoryTerm = category.replace(/all footwear|all styles|all shoes/ig, "")
       .replace(/women|woman|ladies|female|men|man|mens|male|unisex|kids|children/ig, "").trim();
@@ -243,7 +246,7 @@ Deno.serve(async (req) => {
     const batches = await Promise.all(tasks);
     let rows = batches.flat().filter((p: any) => {
       const text = [p.name, p.brand, p.seller_name, p._text].join(" ");
-      return matchesAudience(text, audience);
+      return matchesAudience(text, audience) && (!size || (p.available_sizes || []).map(String).includes(size) || new RegExp("(?:EU|EUR|size)?\\\\s*" + size + "(?:\\\\b|$)", "i").test(String(p.size_text || p._text || "")));
     });
     // Remove only duplicate product links, not different offers from different sellers.
     const seen = new Set<string>();
