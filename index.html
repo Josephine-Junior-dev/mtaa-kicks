@@ -67,14 +67,16 @@ async function runGlobalSearch(term){
  if(button){button.disabled=true;button.textContent='SEARCHING LIVE…'}
  results.innerHTML='<div class="empty" style="grid-column:1/-1"><b>Finding live footwear offers…</b><p>Searching seller catalogues across multiple countries. Results will appear as soon as sources respond.</p></div>';
  try{
-  const {data,error}=await sb.functions.invoke('mtaa-product-discovery',{body:{q,country:market,audience,category:type,size}});
+  const cacheKey='mtaa_discovery_v2_'+JSON.stringify({q:q.toLowerCase(),market,audience,type,size});
+  let data=null,cachedSearch=false;
+  try{const saved=JSON.parse(localStorage.getItem(cacheKey)||'null');if(saved&&saved.expiresAt>Date.now()&&saved.data){data=saved.data;cachedSearch=true}}catch{}
+  if(!data){const response=await sb.functions.invoke('mtaa-product-discovery',{body:{q,country:market,audience,category:type,size}});if(sequence!==mtaaSearchSequence)return;if(response.error)throw response.error;data=response.data;try{localStorage.setItem(cacheKey,JSON.stringify({expiresAt:Date.now()+10*60*1000,data}))}catch{}}
   if(sequence!==mtaaSearchSequence)return;
-  if(error)throw error;
   let rows=Array.isArray(data?.products)?data.products:[];
   if(size)rows=rows.filter(p=>{const sizes=(p.available_sizes||[]).map(v=>String(v).replace(/[^0-9.]/g,''));if(sizes.includes(String(size)))return true;const text=[p.size_text,p.description].filter(Boolean).join(' ');return new RegExp('(?:EU|EUR|European\\\\s+size|size)\\\\s*[:#-]?\\\\s*'+size+'(?:\\\\.0)?(?:\\\\b|$)','i').test(text)});
   results.replaceChildren();
   const count=document.createElement('div');count.className='countnote';count.style.cssText='grid-column:1/-1;color:#d8dfce;padding:3px 2px 8px';
-  count.textContent=rows.length+' live listing(s) · '+Number(data?.sellers_found||0)+' seller(s) · '+Number(data?.sources_checked||0)+' sources checked';
+  count.textContent=rows.length+' listing(s) · '+Number(data?.sellers_found||0)+' seller(s) · '+Number(data?.sources_checked||0)+' sources checked'+(cachedSearch?' · saved result':' · live search');
   results.append(count);
   const warnings=Array.isArray(data?.warnings)?data.warnings:[];
   if(warnings.length){
