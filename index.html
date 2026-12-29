@@ -101,10 +101,44 @@ async function runGlobalSearch(term){
   if(sequence===mtaaSearchSequence&&button){button.disabled=false;button.textContent='SEARCH LIVE PRODUCTS'}
  }
 }
-// Randomize the category shelf on each visit and make every tile a live-search shortcut.
+// Refresh category photography on every visit, then shuffle the category shelf.
 (function(){
  const grid=document.getElementById('styleGrid');if(!grid)return;
+ const photoSets={
+  Sneakers:[
+   'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85',
+   'https://images.unsplash.com/photo-1560857792-215f9e3534ed?auto=format&fit=crop&w=900&q=85'
+  ],
+  Heels:[
+   'https://images.unsplash.com/photo-1734834753289-ba743a04f069?auto=format&fit=crop&w=900&q=85'
+  ],
+  Boots:[
+   'https://images.unsplash.com/photo-1494955464529-790512c65305?auto=format&fit=crop&w=900&q=85',
+   'https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=format&fit=crop&w=900&q=85'
+  ],
+  Sandals:[
+   'https://images.unsplash.com/photo-1562273138-f46be4ebdf33?auto=format&fit=crop&w=900&q=85',
+   'https://images.unsplash.com/photo-1758542988664-49951c5b1999?auto=format&fit=crop&w=900&q=85'
+  ],
+  Flats:[
+   'https://images.unsplash.com/photo-1758542988664-49951c5b1999?auto=format&fit=crop&w=900&q=85'
+  ],
+  Kids:[
+   'https://images.unsplash.com/photo-1514989940723-e8e51635b782?auto=format&fit=crop&w=900&q=85',
+   'https://images.unsplash.com/photo-1560857792-215f9e3534ed?auto=format&fit=crop&w=900&q=85'
+  ]
+ };
  const tiles=[...grid.children];
+ tiles.forEach(tile=>{
+  const img=tile.querySelector('img'),pool=photoSets[tile.dataset.style]||[];
+  if(!img||!pool.length)return;
+  const choice=pool[Math.floor(Math.random()*pool.length)];
+  img.loading='eager';
+  img.decoding='async';
+  img.referrerPolicy='no-referrer';
+  img.src=choice;
+  img.onerror=()=>{img.alt='Shoe category image unavailable';img.style.visibility='hidden'};
+ });
  for(let i=tiles.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tiles[i],tiles[j]]=[tiles[j],tiles[i]]}
  tiles.forEach(tile=>grid.appendChild(tile));
  grid.addEventListener('click',e=>{
