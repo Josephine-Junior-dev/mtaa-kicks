@@ -7,7 +7,7 @@ const categories=["Running shoes","Basketball shoes","Streetwear sneakers","Foot
 async function askGroq(messages:any[],maxTokens=700){
  const key=Deno.env.get("GROQ_API_KEY");
  if(!key)throw new Error("AI service is not configured. Add GROQ_API_KEY to the Garage Supabase Edge Function secrets.");
- const res=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:"llama-3.3-70b-versatile",temperature:0.2,max_tokens:maxTokens,response_format:{type:"json_object"},messages}),signal:AbortSignal.timeout(25000)});
+ const res=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:"openai/gpt-oss-120b",temperature:0.2,max_tokens:maxTokens,response_format:{type:"json_object"},messages}),signal:AbortSignal.timeout(25000)});
  if(!res.ok)throw new Error("AI provider returned HTTP "+res.status);
  const data=await res.json();const content=data.choices?.[0]?.message?.content;
  if(!content)throw new Error("AI returned an empty response");
