@@ -184,7 +184,8 @@ Deno.serve(async (req) => {
     // clear the country filter in the website so they always use worldwide mode.
     const markets = country ? [COUNTRY_GL[country] || "ke"] : [...new Set(Object.values(COUNTRY_GL))];
     for (const gl of markets) {
-      const shoppingQuery = (!q || /^shoes?$/i.test(q)) && category ? category + " shoes" : q;\n      tasks.push(googleShoppingProducts(q, gl, shoppingQuery).catch((e) => {
+      const shoppingQuery = (!q || /^shoes?$/i.test(q)) && category ? category + " shoes" : q;
+      tasks.push(googleShoppingProducts(q, gl, shoppingQuery).catch((e) => {
         warnings.push("Google Shopping (" + gl.toUpperCase() + "): " + e.message);
         return [];
       }));
@@ -196,8 +197,7 @@ Deno.serve(async (req) => {
     const batches = await Promise.all(tasks);
     let rows = batches.flat().filter((p: any) => {
       const text = [p.name, p.brand, p.seller_name, p._text].join(" ");
-      const categoryText = category.toLowerCase().replace(/\s+shoes?$/, "").trim();
-      return matchesAudience(text, audience) && (!categoryText || text.toLowerCase().includes(categoryText));
+      return matchesAudience(text, audience);
     });
     // Remove only duplicate product links, not different offers from different sellers.
     const seen = new Set<string>();
