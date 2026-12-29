@@ -92,7 +92,11 @@ async function runGlobalSearch(term){
    if(warnings.length){const details=document.createElement('details');details.style.cssText='text-align:left;margin:12px auto;max-width:560px';const summary=document.createElement('summary');summary.textContent='See catalogue connection details';const note=document.createElement('p');note.textContent=warnings.join('\n');details.append(summary,note);box.append(details)}
    results.append(box);return;
   }
-  const fxRates={};for(const currency of [...new Set(rows.map(p=>String(p.currency||'KES').toUpperCase()))])fxRates[currency]=await getMtaaFx(currency,displayCurrency).catch(()=>null);
+  // Fetch all needed exchange rates concurrently; sequential FX requests
+  // made the results screen wait several seconds per currency.
+  const fxCurrencies=[...new Set(rows.map(p=>String(p.currency||'KES').toUpperCase()))];
+  const fxPairs=await Promise.all(fxCurrencies.map(async currency=>[currency,await getMtaaFx(currency,displayCurrency).catch(()=>null)]));
+  const fxRates=Object.fromEntries(fxPairs);
   // Match the same shoe across retailers even when titles differ slightly.
   // Strip audience, colour, size and generic footwear words, then compare model tokens.
   const productTokens=p=>String(p.name||'').toLowerCase().replace(/\\b(women|woman|ladies|female|men|mens|man|male|unisex|kids|children|child|boys|girls|shoe|shoes|sneaker|sneakers|trainer|trainers|footwear|running|style|new|with|for|the|and|eu|size|black|white|red|blue|green|grey|gray|pink|beige|brown|navy)\\b/g,' ').replace(/\\b(?:eu\\s*)?\\d{2}(?:\\.5)?\\b/g,' ').split(/[^a-z0-9]+/).filter(t=>t.length>1);
