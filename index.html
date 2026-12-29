@@ -17,6 +17,8 @@
   <select class="field" id="globalMarket" aria-label="Destination market"><option value="">Worldwide market</option><option>Kenya</option><option>United States</option><option>United Kingdom</option><option>United Arab Emirates</option><option>Germany</option><option>France</option><option>Italy</option><option>Japan</option><option>China</option><option>South Korea</option><option>South Africa</option><option>Canada</option><option>Australia</option></select>
   <select class="field" id="globalAudience" aria-label="Shoe audience"><option value="">All shoppers</option><option>Men</option><option>Women</option><option>Kids</option><option>Unisex</option></select>
   <select class="field" id="globalType" aria-label="Shoe category"><option value="">All footwear</option><option>Running shoes</option><option>Basketball shoes</option><option>Streetwear sneakers</option><option>Football boots</option><option>Hiking shoes</option><option>Luxury shoes</option><option>Women heels</option><option>Flats</option><option>Sandals</option><option>Boots</option></select>
+  <select class="field" id="globalSize" aria-label="Shoe size"><option value="">Any shoe size</option><option value="35">35 (EU)</option><option value="36">36 (EU)</option><option value="37">37 (EU)</option><option value="38">38 (EU)</option><option value="39">39 (EU)</option><option value="40">40 (EU)</option><option value="41">41 (EU)</option><option value="42">42 (EU)</option><option value="43">43 (EU)</option><option value="44">44 (EU)</option><option value="45">45 (EU)</option><option value="46">46 (EU)</option><option value="47">47 (EU)</option><option value="48">48 (EU)</option><option value="49">49 (EU)</option><option value="50">50 (EU)</option><option value="51">51 (EU)</option><option value="52">52 (EU)</option><option value="53">53 (EU)</option></select>
+  <select class="field" id="globalCurrency" aria-label="Display currency"><option value="KES">Show prices in KES</option><option value="USD">Show prices in USD</option><option value="GBP">Show prices in GBP</option><option value="EUR">Show prices in EUR</option><option value="AED">Show prices in AED</option></select>
  </div>
  <button class="btn lime" id="globalSearchBtn" type="button" style="margin-top:10px;width:100%">SEARCH LIVE PRODUCTS</button>
  <div class="eyebrow" style="margin-top:24px">BROWSE BY BRAND</div>
@@ -41,7 +43,15 @@
 <div class="overlay" id="checkoutModal"><div class="dialog small"><div class="dialoghead"><h2>Checkout details</h2><button class="close" data-close="checkoutModal">✕</button></div><p class="muted">Your cart is grouped by seller. Each shop confirms availability, delivery cost and payment arrangements separately.</p><form id="checkoutForm"><div class="formgrid"><input class="field" id="buyerName" required placeholder="Your full name"><input class="field" id="buyerPhone" required placeholder="Phone / WhatsApp"><input class="field" id="buyerEmail" type="email" placeholder="Email (optional)"><select class="field" id="buyerCountry" required><option value="">Delivery country</option></select><input class="field" id="buyerCity" list="buyerCityList" required placeholder="City / town"><datalist id="buyerCityList"></datalist><input class="field" id="buyerPostcode" placeholder="Postcode (optional)"><textarea class="field wide" id="buyerAddress" rows="3" placeholder="Delivery address / collection point"></textarea><textarea class="field wide" id="buyerNotes" rows="2" placeholder="Delivery instructions (optional)"></textarea></div><div class="notice">No payment is collected on this website yet. Sellers will contact you to confirm stock, delivery availability, delivery charges and secure payment options. Cross-border shipping may not be available from every seller.</div><button class="btn lime" style="width:100%" type="submit">PLACE ORDER REQUESTS</button><p class="status" id="checkoutStatus"></p></form></div></div>
 <script>
 
-let mtaaSearchSequence=0;
+
+let mtaaFxCache={};
+async function getMtaaFx(to){
+ const from='KES';if(to===from)return {rate:1};
+ const cached=mtaaFxCache[to];if(cached&&Date.now()-cached.at<3600000)return cached;
+ const response=await fetch('https://api.frankfurter.app/latest?from='+from+'&to='+encodeURIComponent(to),{signal:AbortSignal.timeout(5000)});
+ if(!response.ok)throw new Error('FX unavailable');const data=await response.json();const result={rate:Number(data.rates?.[to]),at:Date.now()};if(!Number.isFinite(result.rate)||result.rate<=0)throw new Error('FX unavailable');mtaaFxCache[to]=result;return result;
+}
+\nlet mtaaSearchSequence=0;
 async function runGlobalSearch(term){
  const input=document.getElementById('globalQuery'),results=document.getElementById('globalResults');
  const button=document.getElementById('globalSearchBtn');
@@ -51,14 +61,17 @@ async function runGlobalSearch(term){
  const market=document.getElementById('globalMarket')?.value||'';
  const audience=document.getElementById('globalAudience')?.value||'';
  const type=document.getElementById('globalType')?.value||'';
+ const size=document.getElementById('globalSize')?.value||'';
+ const displayCurrency=document.getElementById('globalCurrency')?.value||'KES';
  const sequence=++mtaaSearchSequence;
  if(button){button.disabled=true;button.textContent='SEARCHING LIVE…'}
  results.innerHTML='<div class="empty" style="grid-column:1/-1"><b>Finding live footwear offers…</b><p>Checking independent shops and global retailer catalogues. This can take a few seconds.</p></div>';
  try{
-  const {data,error}=await sb.functions.invoke('mtaa-product-discovery',{body:{q,country:market,audience,category:type}});
+  const {data,error}=await sb.functions.invoke('mtaa-product-discovery',{body:{q,country:market,audience,category:type,size}});
   if(sequence!==mtaaSearchSequence)return;
   if(error)throw error;
-  const rows=Array.isArray(data?.products)?data.products:[];
+  let rows=Array.isArray(data?.products)?data.products:[];
+  if(size)rows=rows.filter(p=>(p.available_sizes||[]).map(String).includes(String(size))||new RegExp('(?:EU|EUR|size|UK)?\\\\s*'+size+'(?:\\\\b|$)','i').test([p.name,p.size_text,p.description].join(' ')));
   results.replaceChildren();
   const count=document.createElement('div');count.className='countnote';count.style.cssText='grid-column:1/-1;color:#d8dfce;padding:3px 2px 8px';
   count.textContent=rows.length+' live listing(s) · '+Number(data?.sellers_found||0)+' seller(s) · '+Number(data?.sources_checked||0)+' sources checked';
@@ -79,14 +92,15 @@ async function runGlobalSearch(term){
    if(warnings.length){const details=document.createElement('details');details.style.cssText='text-align:left;margin:12px auto;max-width:560px';const summary=document.createElement('summary');summary.textContent='See catalogue connection details';const note=document.createElement('p');note.textContent=warnings.join('\n');details.append(summary,note);box.append(details)}
    results.append(box);return;
   }
+  const fx=await getMtaaFx(displayCurrency).catch(()=>null);
   rows.forEach(p=>{
    const card=document.createElement('article');card.className='card';
    const photo=document.createElement('div');photo.className='photo';
-   if(p.image_url){
+   const imageCandidates=[p.image_url,...(p.image_urls||[])].filter(Boolean);if(imageCandidates.length){
     const img=document.createElement('img');
     img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
-    img.src=p.image_url;img.alt=p.name||'Shoe';
-    img.onerror=()=>{img.remove();photo.classList.add('image-failed');const fallback=document.createElement('div');fallback.className='image-fallback';fallback.innerHTML='<span aria-hidden="true">👟</span><small>Seller image could not load</small>';photo.prepend(fallback)};
+    let imageIndex=0;img.src=imageCandidates[imageIndex];img.alt=p.name||'Shoe';
+    img.onerror=()=>{imageIndex++;if(imageIndex<imageCandidates.length){img.src=imageCandidates[imageIndex];return}img.remove();photo.classList.add('image-failed');const fallback=document.createElement('div');fallback.className='image-fallback';fallback.innerHTML='<span aria-hidden="true">👟</span><small>Seller image unavailable at source</small>';photo.prepend(fallback)};
     photo.append(img);
    }else{
     photo.classList.add('image-failed');const fallback=document.createElement('div');fallback.className='image-fallback';fallback.innerHTML='<span aria-hidden="true">👟</span><small>No product image supplied</small>';photo.append(fallback);
@@ -94,11 +108,13 @@ async function runGlobalSearch(term){
    const badge=document.createElement('span');badge.className='tag';badge.textContent=p.seller_verified?'SELLER VERIFIED':'LIVE SELLER';photo.append(badge);
    const body=document.createElement('div');body.className='cardbody';
    const title=document.createElement('h3');title.textContent=p.name||'Shoe listing';
-   const meta=document.createElement('p');meta.className='meta';meta.textContent=[p.brand,p.seller_name,p.city,p.country,Number(p.stock)>0?p.stock+' in stock':'Check stock at seller'].filter(Boolean).join(' · ');
-   const price=document.createElement('div');price.className='price';price.textContent=Number(p.price)>0?money(p.price,p.currency||'KES'):'See seller price';
+   const meta=document.createElement('p');meta.className='meta';meta.textContent=[p.brand,p.seller_name,[p.city,p.country].filter(Boolean).join(', ')||'Seller location not supplied',Number(p.stock)>0?p.stock+' in stock':'Stock to confirm',p.available_sizes?.length?'Sizes '+p.available_sizes.join(', '):'Size availability to confirm'].filter(Boolean).join(' · ');
+   const price=document.createElement('div');price.className='price';const converted=fx&&Number(p.price)>0?Number(p.price)*fx.rate:null;
+   price.textContent=converted!==null?money(converted,displayCurrency):(Number(p.price)>0?money(p.price,p.currency||'KES'):'See seller price');
+   if(converted!==null&&displayCurrency!==(p.currency||'KES')){const original=document.createElement('small');original.className='meta';original.textContent='Seller price: '+money(p.price,p.currency||'KES')+' · indicative FX';body.append(title,meta,price,original);}
    const actions=document.createElement('div');actions.className='cardactions';
    const link=document.createElement('a');link.className='btn primary';link.href=p.product_url||p.seller_url||'#';link.target='_blank';link.rel='noopener noreferrer';link.textContent='VIEW AT SELLER ↗';link.style.cssText='display:block;text-align:center;flex:1';
-   actions.append(link);body.append(title,meta,price,actions);card.append(photo,body);results.append(card);
+   actions.append(link);if(!body.contains(title))body.append(title,meta,price);body.append(actions);card.append(photo,body);results.append(card);
   });
  }catch(error){
   if(sequence!==mtaaSearchSequence)return;
