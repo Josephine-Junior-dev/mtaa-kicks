@@ -97,13 +97,13 @@ const COUNTRY_CURRENCY: Record<string, string> = {
   ke:"KES", us:"USD", uk:"GBP", ae:"AED", de:"EUR", fr:"EUR", it:"EUR",
   jp:"JPY", cn:"CNY", kr:"KRW", za:"ZAR", ca:"CAD", au:"AUD",
 };
-async function googleShoppingProducts(q: string, gl: string) {
+async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
   const key = Deno.env.get("SERPER_API_KEY");
   if (!key) throw new Error("SERPER_API_KEY is not configured in Supabase Edge Function secrets");
   const response = await fetch("https://google.serper.dev/shopping", {
     method: "POST",
     headers: { "X-API-KEY": key, "Content-Type": "application/json" },
-    body: JSON.stringify({ q: q || "shoes", gl, hl: "en", num: 20 }),
+    body: JSON.stringify({ q: searchTerm || q || "shoes", gl, hl: "en", num: 20 }),
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error("Shopping search returned HTTP " + response.status);
@@ -184,7 +184,7 @@ Deno.serve(async (req) => {
     // clear the country filter in the website so they always use worldwide mode.
     const markets = country ? [COUNTRY_GL[country] || "ke"] : [...new Set(Object.values(COUNTRY_GL))];
     for (const gl of markets) {
-      tasks.push(googleShoppingProducts(q, gl).catch((e) => {
+      const shoppingQuery = (!q || /^shoes?$/i.test(q)) && category ? category + " shoes" : q;\n      tasks.push(googleShoppingProducts(q, gl, shoppingQuery).catch((e) => {
         warnings.push("Google Shopping (" + gl.toUpperCase() + "): " + e.message);
         return [];
       }));
