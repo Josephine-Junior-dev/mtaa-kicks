@@ -177,6 +177,7 @@ async function runGlobalSearch(term){
  }
 }
 let mtaaAiPrompt='';
+let mtaaAiPlan=null;
 async function askMtaaAi(){
  const field=document.getElementById('mtaaAiPrompt'),status=document.getElementById('mtaaAiStatus'),button=document.getElementById('mtaaAiAsk');
  const prompt=String(field?.value||'').trim();if(!prompt){if(status)status.textContent='Please describe the shoes you want.';return}
@@ -185,7 +186,7 @@ async function askMtaaAi(){
  try{
   const {data,error}=await sb.functions.invoke('mtaa-ai-assistant',{body:{mode:'plan',prompt}});
   if(error)throw error;if(!data?.ok)throw new Error(data?.error||'AI could not understand that request.');
-  mtaaAiPrompt=prompt;
+  mtaaAiPrompt=prompt;mtaaAiPlan=data;
   const market=document.getElementById('globalMarket'),audience=document.getElementById('globalAudience'),type=document.getElementById('globalType'),size=document.getElementById('globalSize'),query=document.getElementById('globalQuery');
   if(market)market.value=data.market||'';if(audience)audience.value=data.audience||'';if(type)type.value=data.category||'';if(size)size.value=data.size||'';if(query)query.value=data.query||'shoes';
   if(status)status.textContent='AI understood: '+(data.shopping_advice||'Searching live listings now.')+' '+(data.market?'Market: '+data.market+'.':'Searching worldwide.');
