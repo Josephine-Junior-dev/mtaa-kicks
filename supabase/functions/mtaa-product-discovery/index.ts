@@ -50,7 +50,7 @@ function matchesAudience(text: string, audience: string) {
   return true;
 }
 async function getJson(url: string) {
-  const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "MtaaKicksProductDiscovery/2.0" }, signal: AbortSignal.timeout(12000) });
+  const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "MtaaKicksProductDiscovery/2.0" }, signal: AbortSignal.timeout(7000) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return await res.json();
 }
@@ -103,8 +103,8 @@ async function googleShoppingProducts(q: string, gl: string) {
   const response = await fetch("https://google.serper.dev/shopping", {
     method: "POST",
     headers: { "X-API-KEY": key, "Content-Type": "application/json" },
-    body: JSON.stringify({ q: q || "shoes", gl, hl: "en", num: 40 }),
-    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({ q: q || "shoes", gl, hl: "en", num: 20 }),
+    signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error("Shopping search returned HTTP " + response.status);
   const data = await response.json();
