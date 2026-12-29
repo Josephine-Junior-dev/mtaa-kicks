@@ -56,7 +56,7 @@ function matchesAudience(text: string, audience: string) {
   return true;
 }
 async function getJson(url: string) {
-  const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "MtaaKicksProductDiscovery/2.0" }, signal: AbortSignal.timeout(7000) });
+  const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "MtaaKicksProductDiscovery/2.0" }, signal: AbortSignal.timeout(4500) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return await res.json();
 }
@@ -71,18 +71,13 @@ async function wooProducts(retailer: typeof RETAILERS[number], q: string) {
     // Some WordPress hosts disable pretty REST permalinks or redirect between
     // www and apex domains. Try the standard Store API, query-route fallback,
     // and alternate hostname before marking a retailer unavailable.
+    // Keep the first pass fast: try the canonical catalogue endpoint and
+    // one WordPress query-route fallback. Avoid four serial retries per shop.
     const candidates = [primary.toString()];
     const queryRoute = new URL(retailer.url);
     queryRoute.searchParams.set("rest_route", "/wc/store/v1/products");
     for (const [key, value] of primary.searchParams) queryRoute.searchParams.set(key, value);
     candidates.push(queryRoute.toString());
-    const host = primary.hostname.startsWith("www.") ? primary.hostname.slice(4) : "www." + primary.hostname;
-    const alternate = new URL(primary.toString());
-    alternate.hostname = host;
-    candidates.push(alternate.toString());
-    const alternateRoute = new URL(queryRoute.toString());
-    alternateRoute.hostname = host;
-    candidates.push(alternateRoute.toString());
 
     let data: any = null;
     let lastError: unknown = null;
@@ -140,17 +135,16 @@ async function googleShoppingProducts(q: string, gl: string, searchTerm = q) {
       method: "POST",
       headers: { "X-API-KEY": key, "Content-Type": "application/json" },
       body: JSON.stringify({ q: term || "shoes", gl, hl: "en", page }),
-      signal: AbortSignal.timeout(18000),
+      signal: AbortSignal.timeout(9000),
     });
     if (!response.ok) throw new Error("Shopping search returned HTTP " + response.status);
     return await response.json();
   }
   const term = searchTerm || q || "shoes";
+  // One provider request per market keeps worldwide search responsive.
+  // A failed market is isolated by the caller; other countries still return.
   const first = await requestShopping(term, 1);
-  // Fetch a second real provider page to widen the seller pool. If page two
-  // is unavailable, retain page one rather than failing the market.
-  const second = await requestShopping(term, 2).catch(() => ({ shopping: [] }));
-  let cards = [...(first.shopping || []), ...(second.shopping || [])];
+  let cards = first.shopping || [];
   if (!cards.length && q.toLowerCase() !== "shoes") {
     const broad = await requestShopping(term + " shoes", 1);
     cards = broad.shopping || [];
@@ -247,7 +241,13 @@ Deno.serve(async (req) => {
       warnings.push("Shopeak marketplace: unavailable (" + e.message + ")");
       return [];
     }));
-    const batches = await Promise.all(tasks);
+    // Hard per-source deadline prevents one stalled retailer/provider from
+    // holding the entire global search response open.
+    const boundedTasks = tasks.map((task) => Promise.race([
+      task,
+      new Promise<any[]>((resolve) => setTimeout(() => resolve([]), 10000)),
+    ]));
+    const batches = await Promise.all(boundedTasks);
     let rows = batches.flat().filter((p: any) => {
       const text = [p.name, p.brand, p.seller_name, p._text].join(" ");
       return matchesAudience(text, audience) && (!size || (p.available_sizes || []).some((v: any) => String(v).replace(/[^0-9.]/g, "") === size) || new RegExp("(?:EU|EUR|European\\s+size|size)\\s*[:#-]?\\s*" + size + "(?:\\.0)?(?:\\b|$)", "i").test(String(p.size_text || "")));
